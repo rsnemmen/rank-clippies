@@ -33,6 +33,8 @@ from ranking_math import (
     assign_tiers,
     bootstrap_scores,
     calculate_rankings,
+    has_log_price,
+    pareto_frontier,
     rank_intervals,
     shrinkage_prior,
 )
@@ -268,6 +270,8 @@ def create_plot(
     # models with n < 3 have no quartiles and get no bar.
     df_data = []
     for model, avg, lower_err, upper_err, n, cost in results:
+        if not has_log_price(cost):
+            continue
         eff_lower = lower_err if lower_err is not None else 0.0
         eff_upper = upper_err if upper_err is not None else 0.0
         df_data.append(
@@ -282,16 +286,16 @@ def create_plot(
             }
         )
 
-    df = pd.DataFrame(df_data)
-    df["Cost (USD per 1M)"] = pd.to_numeric(df["Cost (USD per 1M)"], errors="coerce")
-    plot_df = df.dropna(subset=["Cost (USD per 1M)"])
+    if not df_data:
+        raise ValueError("No models with positive prices available for the cost plot.")
+    plot_df = pd.DataFrame(df_data)
 
     # Normalize cost so best-ranked model (lowest avg score) = 1.0
     best_cost = float(
         plot_df.loc[plot_df["Average Score"].idxmin(), "Cost (USD per 1M)"]
     )
-    plot_df = plot_df.copy()  # avoid pandas SettingWithCopyWarning
     plot_df["Cost (USD per 1M)"] = plot_df["Cost (USD per 1M)"] / best_cost
+    frontier = pareto_frontier(results)
 
     with matplotlib.rc_context(_NATURE_RC):
         fig, ax = plt.subplots(figsize=(11, 7))
@@ -405,12 +409,8 @@ def create_plot(
         ax.set_xlabel("Cost relative to best model (log scale)")
         ax.grid(True, linestyle="--", linewidth=0.6, alpha=0.5)
 
-        leg1 = ax.legend(
-            loc="center right", bbox_to_anchor=(1, 0.5), title="Performance tier"
-        )
-        ax.add_artist(leg1)
-
-        legend_elements = [
+        tier_handles, _ = ax.get_legend_handles_labels()
+        legend_elements = tier_handles + [
             Line2D(
                 [0],
                 [0],
@@ -436,7 +436,25 @@ def create_plot(
             Line2D([], [], linestyle="none", label="† few benchmarks (n=2)"),
             Line2D([], [], linestyle="none", label="‡ very few benchmarks (n=1)"),
         ]
-        ax.legend(handles=legend_elements, loc="center right", bbox_to_anchor=(1, 0.3))
+        if frontier:
+            (frontier_line,) = ax.plot(
+                [cost / best_cost for cost, _ in frontier],
+                [gap * 100 for _, gap in frontier],
+                color="#283747",
+                linewidth=1.4,
+                marker="o",
+                markersize=12,
+                markerfacecolor="none",
+                markeredgewidth=1.2,
+                label="Pareto frontier",
+                zorder=1.8,
+            )
+            legend_elements.insert(0, frontier_line)
+
+        # Keep the PNG from widening around the legend and shrinking logos at display width.
+        # Leave room at the top and bottom for quadrant labels.
+        legend_bounds = (0, 0.08, 1, 0.84) if quadrants else None
+        ax.legend(handles=legend_elements, loc="best", bbox_to_anchor=legend_bounds)
 
         ax.set_xscale("log")
         ax.xaxis.set_major_formatter(
@@ -858,9 +876,12 @@ def load_data(
         f"{', '.join(benchmark_names)}"
     )
 
-    cost_dict: dict[str, float] = {
-        m: float(v["cost"]) for m, v in models_dict.items() if v.get("cost") is not None
-    }
+    cost_dict: dict[str, float] = {}
+    for model, metadata in models_dict.items():
+        if metadata.get("cost") is not None:
+            cost = float(metadata["cost"])
+            if has_log_price(cost):
+                cost_dict[model] = cost
     open_dict: dict[str, bool] = {
         m: True for m, v in models_dict.items() if v.get("open")
     }
