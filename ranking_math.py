@@ -5,7 +5,7 @@ import math
 import random
 import statistics
 import sys
-from typing import Any
+from typing import Any, TypeGuard
 
 BENCHMARK_META_KEYS = {"known_totals", "min_score", "__name"}
 # (model, score, lower_err, upper_err, n_benchmarks, cost); score is the shrunk median gap.
@@ -29,6 +29,29 @@ RANK_INTERVAL = 0.68
 # A candidate joins the leader's tier while it matches or beats the leader in at least
 # this share of resamples (the one-sided tail of a ~1 sigma interval).
 TIER_ALPHA = 0.16
+
+
+def has_log_price(cost: float | None) -> TypeGuard[float]:
+    """Check whether a price can be shown on a logarithmic axis."""
+    return cost is not None and math.isfinite(cost) and cost > 0
+
+
+def pareto_frontier(results: list[RankingResult]) -> list[tuple[float, float]]:
+    """Return the price and plotted gap of each successive price-performance leader."""
+    # Compare gaps at the website JSON precision. For tied points, use the lowest raw
+    # gap so the PNG line still passes through a plotted marker.
+    priced = sorted(
+        (cost, round(gap, 6), gap)
+        for _, gap, _, _, _, cost in results
+        if has_log_price(cost) and math.isfinite(gap)
+    )
+    frontier: list[tuple[float, float]] = []
+    best_gap = math.inf
+    for cost, gap, raw_gap in priced:
+        if gap < best_gap:
+            frontier.append((cost, raw_gap))
+            best_gap = gap
+    return frontier
 
 
 def _quantile(sorted_values: list[float], q: float) -> float:

@@ -44,7 +44,7 @@ Plots are written to `figures/General intelligence.png` and `figures/General int
 
 This will output two plots. The first is the average ranking as a function of API cost:
 ![](docs/general.png)  
-**Figure 1: General intelligence vs model cost.** Y-axis is the median gap to the best tracked model, as a percentage of each benchmark's range (0 = best). X-axis is the cost relative to the best-ranked model (log scale; best model = 1). Colors indicate the model tier. Error bars span Q1 to Q3 of a model's per-benchmark gaps: they show how much the model varies across benchmarks, not how precisely its median is known (models on fewer than 3 benchmarks have none). Circles = proprietary models; diamonds = open-weight models.
+**Figure 1. General intelligence vs. model cost.** The vertical axis shows the adjusted median gap to the best tracked model as a percentage of each benchmark's range (0 = best). The horizontal axis shows cost relative to the best-ranked model on a log scale (best model = 1). The Pareto frontier connects models that improve on every cheaper model, with one point for the best score at each qualifying price. Colors indicate performance tiers, circles indicate proprietary models, and diamonds indicate open-weight models. Error bars show the spread between the first and third quartiles of a model's benchmark gaps for models with at least three benchmarks.
 
 The second plot is a different visualization of the tiers: 
 ![](docs/general_ranking.png)  
@@ -93,7 +93,7 @@ python rank_models.py [category] [-p|--plot] [-d|--debug] [-q|--quadrants]
 | Argument | Description |
 |----------|-------------|
 | `category` | Ranking category to compute. One of `general`, `coding`, `agentic`, `stem`. Defaults to `coding` if not provided. |
-| `-p`, `--plot` | Generate PNG scatter plots of model performance vs. cost with tiering visualization. Written to `figures/<Category title>.png` and `figures/<Category title>_ranking.png`. |
+| `-p`, `--plot` | Generate a performance-versus-cost scatter plot with a Pareto frontier and a separate ranking plot with tiers. Written to `figures/<Category title>.png` and `figures/<Category title>_ranking.png`. |
 | `-d`, `--debug` | Show detailed tiering diagnostics: each tier leader, every candidate's bootstrap probability of matching it, and the final tier assignments. |
 | `-q`, `--quadrants` | Overlay quadrant dividers and labels on the scatter plot. Divides the chart into four regions — **Best value** (low cost, high perf), **Premium** (high cost, high perf), **Budget** (low cost, low perf), **Avoid** (high cost, low perf) — using the geometric mean of cost and median score as midpoints. Requires `--plot`. |
 
@@ -295,6 +295,8 @@ When using the `--plot` flag, the tool generates two PNG images in a `figures/` 
 - `figures/<Category title>_ranking.png` — horizontal ranking chart
 
 e.g. `python rank_models.py general --plot` writes `figures/General intelligence.png` and `figures/General intelligence_ranking.png`.
+
+The scatter plot's Pareto frontier joins the models with the lowest adjusted gap at their price or less, using positive, finite prices. A cheaper model with the same gap takes precedence. The website recomputes the line when you switch categories or filter the models.
 
 Open-weight models are drawn as **diamonds**; proprietary models are drawn as **circles**.
 

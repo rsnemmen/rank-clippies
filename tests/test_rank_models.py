@@ -8,6 +8,34 @@ import rank_models
 import ranking_math
 
 
+def test_pareto_frontier_keeps_only_improvements_at_each_price() -> None:
+    points = [
+        ("expensive-tie", 0.4, 4.0),
+        ("same-price-worse", 0.7, 1.0),
+        ("best", 0.1, 5.0),
+        ("same-price-tie", 0.4, 3.0),
+        ("dominated", 0.6, 2.0),
+        ("cheap", 0.5, 1.0),
+        ("midrange", 0.4, 3.0),
+        ("rounding-tie", 0.3999999, 4.5),
+    ]
+    results: list[ranking_math.RankingResult] = [
+        (name, gap, None, None, 2, cost) for name, gap, cost in points
+    ]
+    assert ranking_math.pareto_frontier(results) == [(1.0, 0.5), (3.0, 0.4), (5.0, 0.1)]
+
+
+def test_pareto_frontier_ignores_prices_that_cannot_be_plotted() -> None:
+    unpriced: list[ranking_math.RankingResult] = [
+        (str(cost), 0.0, None, None, 1, cost)
+        for cost in (None, 0.0, -1.0, float("inf"), float("nan"))
+    ]
+    assert ranking_math.pareto_frontier(unpriced) == []
+    assert ranking_math.pareto_frontier(unpriced + [("priced", 0.0, None, None, 1, 1.0)]) == [
+        (1.0, 0.0),
+    ]
+
+
 def test_retired_benchmarks_are_excluded_from_active_data() -> None:
     """Keep archived benchmark data out of aggregate rankings."""
     data_dir = Path(rank_models.__file__).resolve().parent / "data"
