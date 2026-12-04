@@ -157,17 +157,53 @@ function pseudoRand(seed) {
 
 // ── Scatter chart ────────────────────────────────────────────────────────────
 
+function hasScatterCost(model) {
+  return Number.isFinite(model.cost) && model.cost > 0 &&
+    Number.isFinite(model.rel_cost) && model.rel_cost > 0;
+}
+
+function paretoFrontier(plottable) {
+  // Compare the exported gaps at the same precision as the PNG frontier.
+  const priced = plottable.filter(m => Number.isFinite(m.avg_pct))
+    .sort((a, b) => a.cost - b.cost || a.avg_pct - b.avg_pct);
+  const frontier = [];
+  let bestGap = Infinity;
+  for (const model of priced) {
+    if (model.avg_pct < bestGap) {
+      frontier.push(model);
+      bestGap = model.avg_pct;
+    }
+  }
+  return frontier;
+}
+
 function buildScatterTraces(models, palette) {
+  const plottable = models.filter(hasScatterCost);
+  const frontier = paretoFrontier(plottable);
+  const frontierGaps = new Map(frontier.map(m => [m.cost, m.avg_pct]));
+
   // One trace per (tier, is_open) pair
   const groups = new Map();
-  for (const m of models) {
-    if (m.rel_cost == null) continue;
+  for (const m of plottable) {
     const key = `${m.tier}-${m.is_open ? 1 : 0}`;
     if (!groups.has(key)) groups.set(key, { tier: m.tier, is_open: m.is_open, models: [] });
     groups.get(key).models.push(m);
   }
 
   const traces = [];
+  if (frontier.length) {
+    traces.push({
+      type: "scatter",
+      mode: frontier.length > 1 ? "lines+markers" : "markers",
+      name: "Pareto frontier",
+      x: frontier.map(m => m.rel_cost),
+      y: frontier.map(m => m.avg_pct * 100),
+      line: { color: "#283747", width: 1.8 },
+      marker: { symbol: "circle-open", size: 17, color: "#283747", line: { width: 1.4 } },
+      hoverinfo: "skip",
+    });
+  }
+
   const tiersSeen = new Set();
 
   const sortedGroups = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -208,7 +244,8 @@ function buildScatterTraces(models, palette) {
         range: rankRange(m),
         name: m.name,
         n_bench: m.n_bench,
-        cost: m.cost != null ? m.cost.toFixed(0) : "N/A",
+        cost: m.cost,
+        frontier: frontierGaps.get(m.cost) === m.avg_pct ? "<br>On the Pareto frontier" : "",
         open: m.is_open,
         median: rawMedian(m),
         raw: m.raw_scores.map(s => (s * 100).toFixed(1)).join(", ") || "—",
@@ -217,9 +254,9 @@ function buildScatterTraces(models, palette) {
         "<b>%{customdata.name}</b> (Rank %{customdata.rank})<br>" +
         "Plausible rank range (68%): %{customdata.range}<br>" +
         "Adjusted gap to best: %{y:.1f} (raw median %{customdata.median})<br>" +
-        "Cost: %{x:.2f}× best<br>" +
+        "Cost: $%{customdata.cost} per 1M tokens (%{x:.2f}× best)<br>" +
         "Benchmarks (n=%{customdata.n_bench}): %{customdata.raw}<br>" +
-        "%{customdata.open}<extra></extra>",
+        "%{customdata.open}%{customdata.frontier}<extra></extra>",
     });
   }
 
@@ -227,13 +264,13 @@ function buildScatterTraces(models, palette) {
 }
 
 function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
-  const plottable = models.filter(m => m.rel_cost != null);
+  const plottable = models.filter(hasScatterCost);
   // Size the axis to the error bars, not just the scores: shrinkage pulls the worst scores in.
   const scores = plottable.map(m => (m.avg_pct + (m.upper_err ?? 0)) * 100);
   const costs = plottable.map(m => m.rel_cost);
   const logCosts = costs.map(c => Math.log10(c));
   const maxScore = scores.length ? Math.max(...scores) : 100;
-  const upper = Math.min(Math.ceil(maxScore / 10) * 10, 100);
+  const upper = Math.max(10, Math.min(Math.ceil(maxScore / 10) * 10, 100));
   const xPadding = 0.4;
   const logXMin = logCosts.length ? Math.min(...logCosts) - xPadding : -xPadding;
   const logXMax = logCosts.length ? Math.max(...logCosts) + xPadding : xPadding;
@@ -265,7 +302,6 @@ function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
       tickfont: { size: 10 },
     },
     legend: {
-      title: { text: "Performance tier" },
       x: 1.02,
       y: 0.98,
       yanchor: "top",
