@@ -351,3 +351,11 @@ open = false
 Traditional rankings treat every rank position as meaningfully different. This tool instead groups models whose order flips often enough when the benchmark set is resampled that the data cannot support a sharp separation.
 
 This approach answers the practical question: "Which models belong in the current top cluster?" rather than forcing a strict total order out of sparse, noisy benchmark data.
+
+Running `python rank_models.py coding --plot` also writes
+`figures/Coding and agentic coding_company_ranking.png`. Each company receives
+the arithmetic mean of its tracked models’ adjusted coding scores, with equal
+weight per model. Lower is better. Row labels give the model count. The bars
+span the 16th to 84th percentiles of the company mean across benchmark bootstrap
+draws, averaging the models present in each draw and skipping draws where the
+company has no data.

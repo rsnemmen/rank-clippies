@@ -743,6 +743,64 @@ def create_ranking_plot(
     print(f"Ranking plot saved to: {output_filename}")
 
 
+def create_company_ranking_plot(raw: RawRanking, output_filename: str) -> None:
+    """Plot equal-weight company means with paired benchmark bootstrap error bars."""
+    import matplotlib
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnnotationBbox, OffsetImage
+
+    groups: dict[str, list[str]] = {}
+    scores = {row[0]: row[1] for row in raw.results}
+    for model in scores:
+        company = raw.company_dict.get(model)
+        if company:
+            groups.setdefault(company, []).append(model)
+    means = {
+        company: statistics.fmean(scores[m] for m in models)
+        for company, models in groups.items()
+    }
+    companies = sorted(groups, key=lambda c: (means[c], c))
+    with matplotlib.rc_context(_NATURE_RC):
+        fig, ax = plt.subplots(figsize=(11, max(5, len(companies) * 0.48)))
+        for row, company in enumerate(companies):
+            models = groups[company]
+            point = means[company] * 100
+            draws = [
+                statistics.fmean(values) * 100
+                for rep in raw.replicates
+                if (values := [rep[m] for m in models if m in rep])
+            ]
+            if row % 2 == 0:
+                ax.axhspan(row - 0.5, row + 0.5, color="#f5f5f5", zorder=0)
+            if len(draws) >= 2:
+                cuts = statistics.quantiles(draws, n=100, method="inclusive")
+                ax.hlines(row, cuts[15], cuts[83], color=_NATURE_COLORS[0])
+                ax.plot([cuts[15], cuts[83]], [row, row], "|", color=_NATURE_COLORS[0])
+            ax.plot(point, row, "o", markersize=18, color=_NATURE_COLORS[0])
+            logo = _LOGO_DIR / f"{company}.png"
+            if logo.exists():
+                pixels = plt.imread(str(logo))
+                icon = OffsetImage(pixels, zoom=11 / max(pixels.shape[:2]))
+                ax.add_artist(AnnotationBbox(icon, (point, row), frameon=False, pad=0))
+
+        ax.set_yticks(range(len(companies)), [
+            f"{i}. {company}  (n={len(groups[company])})"
+            for i, company in enumerate(companies, 1)
+        ])
+        ax.invert_yaxis()
+        ax.set_title(f"Company Ranking — {raw.title}", pad=12)
+        ax.set_xlabel("Mean adjusted gap to best, % of benchmark range (lower = better)"
+                      "\nBars show the middle 68% of benchmark bootstrap means")
+        ax.grid(axis="x", linestyle="--", alpha=0.5)
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+        fig.tight_layout()
+        fig.savefig(output_filename)
+        plt.close(fig)
+
+    print(f"Company ranking plot saved to: {output_filename}")
+
+
 def _load_benchmarks_toml(filepath: str) -> list[tuple[str, dict[str, Any]]]:
     """Load benchmarks from a TOML file.
 
@@ -1219,6 +1277,9 @@ def main() -> None:
             model_scores=raw.model_scores,
             intervals=intervals,
         )
+
+        if category == "coding":
+            create_company_ranking_plot(raw, os.path.join(figures_dir, f"{title}_company_ranking.png"))
 
     if args.debug:
         print_shrinkage_debug(results, raw.model_scores)
