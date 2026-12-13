@@ -17,6 +17,7 @@ kimi = 44.2
 muse-wonder = 38.5
 neon = 75.8
 opus = 43.4
+qwen-max = 46.7
 sol = 41.8
 terra = 41.8
 
@@ -51,6 +52,7 @@ deepseek-flash = 5.8
 fable = 97.7
 haiku = 2.8
 luna = 0.6
+neon = 98.33
 sol = 98.2
 sonnet = 72.4
 
@@ -66,12 +68,14 @@ carbon = 1303
 deepseek-flash = 1109
 fable = 1448
 glm-flash = 1046
+glm = 1101
 hydrogen = 1271
+minimax = 1211
 muse-spark = 1110
 muse-wonder = 1201
 neon = 1333
 opus = 1336
-qwen-max = 1189
+qwen-max = 1159
 sol = 1241
 sonnet = 1296
 terra = 1230
@@ -88,47 +92,50 @@ carbon = 1291
 deepseek-flash = 1128
 fable = 1489
 glm-flash = 1061
+glm = 1123
 grok = 1136
 hydrogen = 1229
+minimax = 1256
 muse-wonder = 1212
 neon = 1325
 opus = 1315
-qwen-max = 1192
+qwen-max = 1156
 sol = 1288
 sonnet = 1329
 terra = 1276
 
-# Code Arena 
+# Code Arena | Webdev
 [arena_webdev]
 categories = ["coding"]
 min_score = 1072
 
 [arena_webdev.scores]
 argon = 1674
-astra = 1764
+astra = 1829
 carbon = 1768
 deepseek-flash = 1665
-fable = 1832
+fable = 1815
 gemma = 1370
-glm = 1599
+glm = 1691
 glm-flash = 1607
 grok = 1632
 hydrogen = 1704
 mimo = 1628
+minimax = 1732
 muse-spark = 1652
 neon = 1764
 opus = 1818
 qwen-27b = 1595
-qwen-max = 1750
+qwen-max = 1741
 sol = 1681
 sonnet = 1774
 
 # Arena Text
-[arena_general]
+[arena_text]
 categories = ["general"]
 min_score = 952
 
-[arena_general.scores]
+[arena_text.scores]
 argon = 1520
 #astra = 1478
 carbon = 1528
@@ -140,7 +147,8 @@ muse-wonder = 1509
 neon = 1518
 opus = 1509
 qwen-27b = 1440
-#sol = 1483
+sol = 1482
+terra = 1474
 
 # https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex
 # Coding Agent Index v2.1; Gemini 4 Argon uses Antigravity CLI (checked 2026-10-02)
@@ -149,7 +157,7 @@ categories = ["coding"]
 min_score = 15
 
 [artificial_analysis_coding.scores]
-astra = 53
+astra = 55
 carbon = 55
 deepseek-flash = 37
 fable = 58
@@ -170,7 +178,7 @@ min_score = 1
 
 [artificial_analysis_intelligence.scores]
 argon = 53
-astra = 62
+astra = 64
 carbon = 59
 deepseek-flash = 41
 fable = 65
@@ -219,7 +227,7 @@ min_score = 42.59
 
 [BioMysteryBench.scores]
 argon = 76.3
-astra = 80.74
+astra = 79.26
 deepseek-flash = 67.78
 fable = 83.7
 grok = 69.3
@@ -250,12 +258,14 @@ sol = 63
 sonnet = 56
 terra = 68
 
-# v4
+# v4.1
+# https://cursor.com/cursorbench
 [CursorBench]
 categories = ["coding"]
 min_score = 16
 
 [CursorBench.scores]
+astra = 65.2
 carbon = 60.4
 deepseek-flash = 47.7
 fable = 61.3
@@ -294,7 +304,7 @@ min_score = 1.3
 
 [FrontierCode.scores]
 argon = 26.3
-astra = 44.2
+astra = 44.1
 carbon = 42.6
 deepseek-flash = 20.2
 fable = 50.2
@@ -330,20 +340,23 @@ opus = 27.4
 sol = 21.4
 terra = 14.3
 
+# https://artificialanalysis.ai/evaluations/gdp-pdf
 [GDPpdf]
 categories = ["general"]
 min_score = 2
 
 [GDPpdf.scores]
 argon = 22
-astra = 30
+astra = 31.6
 carbon = 28
 deepseek-flash = 19.8
 fable = 24
+glm = 21.6
 grok = 22.8
 hydrogen = 28
 kimi = 31
 luna = 23
+minimax = 27.4
 muse-spark = 27.6
 muse-wonder = 33
 neon = 28
@@ -443,8 +456,10 @@ grok = 62.6
 haiku = 60.6
 hydrogen = 69
 kimi = 51.2
+minimax = 63.1
 muse-spark = 63
 muse-wonder = 58.5
+neon = 85.6
 opus = 78.9
 qwen-max = 57.1
 sol = 72.7
@@ -478,7 +493,7 @@ min_score = 53.2
 
 [LiveBench_stem.scores]
 argon = 89
-astra = 89.1
+astra = 86.6
 carbon = 89.9
 deepseek-flash = 82.4
 fable = 88.3
@@ -501,7 +516,7 @@ min_score = 32.4
 
 [LiveBench_general.scores]
 argon = 77.7
-astra = 84.9
+astra = 85
 carbon = 83.5
 deepseek-flash = 76.8
 fable = 84.9
@@ -509,6 +524,7 @@ glm-flash = 60.7
 grok = 67.9
 haiku = 74.5
 hydrogen = 77
+minimax = 73
 muse-spark = 74.9
 muse-wonder = 78.1
 neon = 87.4
@@ -539,22 +555,23 @@ terra = 72.2
 # https://www.swemarathon.org, v1.2
 [SWE_Marathon]
 categories = ["coding"]
-min_score = 30
+min_score = 25
 
 [SWE_Marathon.scores]
 argon = 49.4
-astra = 82.5
-carbon = 56.5
-deepseek-flash = 40
-fable = 75
+astra = 80.8
+carbon = 55.8
+deepseek-flash = 29.2
+fable = 73.3
 haiku = 42.1
 hydrogen = 49.4
-kimi = 51.7
+kimi = 39.2
+minimax = 44
 muse-wonder = 30
-neon = 58.1
-opus = 73.1
-sol = 68.8
-sonnet = 64
+neon = 58.3
+opus = 72.5
+sol = 69.2
+sonnet = 62.5
 
 # v4.1
 [terminal_bench4]
@@ -563,7 +580,7 @@ min_score = 0
 
 [terminal_bench4.scores]
 argon = 57.4
-astra = 62.1
+astra = 67.3
 carbon = 65.2
 deepseek-flash = 38.5
 fable = 65.8
@@ -586,7 +603,7 @@ min_score = 0
 
 [terminal_bench_science.scores]
 argon = 57.6
-astra = 77.1
+astra = 78.9
 carbon = 64.8
 deepseek-flash = 15.7
 fable = 74.6
@@ -605,7 +622,7 @@ min_score = 8.855
 
 [Vals_Index.scores]
 argon = 69.2
-astra = 67.7
+astra = 71.7
 carbon = 70.4
 deepseek-flash = 51.320
 fable = 71.31
