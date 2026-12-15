@@ -5,6 +5,8 @@ on:
     paths:
       - "data/**"
       - "rank_models.py"
+      - "scripts/refresh_task_costs.py"
+      - "docs/app.js"
       - "tests/**"
       - "Makefile"
       - ".github/workflows/**"
@@ -14,6 +16,8 @@ on:
     paths:
       - "data/**"
       - "rank_models.py"
+      - "scripts/refresh_task_costs.py"
+      - "docs/app.js"
       - "tests/**"
       - "Makefile"
       - ".github/workflows/**"
@@ -38,7 +42,10 @@ jobs:
       - name: Install validation dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install mypy pandas pytest ruff
+          python -m pip install matplotlib mypy pandas pytest ruff
 
       - name: Run validation
         run: make validate
+
+      - name: Test website plots
+        run: node --test tests/test_pareto_frontier.js

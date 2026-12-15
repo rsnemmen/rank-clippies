@@ -16,12 +16,12 @@ import datetime
 import json
 import math
 import os
-from pathlib import Path
 import statistics
 import subprocess
 import sys
 import tomllib
-from typing import Any, NamedTuple
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ranking_math import (
     RANK_INTERVAL,
@@ -39,6 +39,9 @@ from ranking_math import (
     shrinkage_prior,
 )
 
+if TYPE_CHECKING:
+    from matplotlib.typing import RcKeyType
+
 CATEGORIES: dict[str, str] = {
     "general": "General intelligence",
     "coding": "Coding and agentic coding",
@@ -48,6 +51,7 @@ CATEGORIES: dict[str, str] = {
 
 # Axis label shared by both plots (the website uses the same wording in docs/app.js)
 _SCORE_LABEL = "Adjusted gap to best model, % of benchmark range (lower = better)"
+_COST_CREDIT = "Task costs adapted from LiveBench 2.0 (livebench.ai, CC BY 4.0)"
 
 
 class RawRanking(NamedTuple):
@@ -55,12 +59,19 @@ class RawRanking(NamedTuple):
 
     results: list[RankingResult]
     model_scores: dict[str, list[float]]
-    cost_dict: dict[str, float]
+    task_costs: dict[str, float]
     open_dict: dict[str, bool]
     company_dict: dict[str, str]
     title: str
     benchmark_names: list[str]
     replicates: list[Replicate]
+
+    def plot_results(self) -> list[RankingResult]:
+        """Use category task costs for plots while retaining token prices in results."""
+        return [
+            (name, score, lo, hi, n, self.task_costs.get(name))
+            for name, score, lo, hi, n, _ in self.results
+        ]
 
 
 # Directory containing company logo PNGs (docs/ is the GitHub Pages web root)
@@ -112,7 +123,7 @@ _NATURE_COLORS = [
 _OKABE_ITO_256 = [33, 214, 36, 166, 175, 117, 227, 246, 28, 89]
 
 # rcParams for a Nature-style figure
-_NATURE_RC: dict[str, object] = {
+_NATURE_RC: dict["RcKeyType", object] = {
     "font.family": "sans-serif",
     "font.sans-serif": ["Arial", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
     "axes.facecolor": "white",
@@ -244,10 +255,10 @@ def create_plot(
     model_scores: dict[str, list[float]] | None = None,
     companies: dict[str, str] | None = None,
 ) -> None:
-    """Create a scatter plot of model performance vs. cost and save to PNG.
+    """Create a scatter plot of performance vs. USD per attempted task and save to PNG.
 
     Args:
-        results: List of tuples (model, avg, lower_err, upper_err, n, cost) from main computation
+        results: Ranked tuples (model, avg, lower_err, upper_err, n, cost_per_task)
         output_filename: Path to save the PNG output
         tier_mapping: Model name -> tier, computed over the full category ranking
         category: Optional category label shown as subtitle
@@ -256,8 +267,9 @@ def create_plot(
     """
     try:
         import matplotlib
-        import pandas as pd  # type: ignore[import-untyped]
+        import matplotlib.patheffects as effects
         import matplotlib.pyplot as plt
+        import pandas as pd  # type: ignore[import-untyped]
         from matplotlib.lines import Line2D
         from matplotlib.offsetbox import AnnotationBbox, OffsetImage
     except ImportError as exc:
@@ -280,7 +292,7 @@ def create_plot(
                 "Average Score": avg * 100,
                 "Lower": eff_lower * 100,
                 "Upper": eff_upper * 100,
-                "Cost (USD per 1M)": cost,
+                "Cost per task": cost,
                 "Tier": tier_mapping.get(model, 0),
                 "N Bench": n,
             }
@@ -290,11 +302,6 @@ def create_plot(
         raise ValueError("No models with positive prices available for the cost plot.")
     plot_df = pd.DataFrame(df_data)
 
-    # Normalize cost so best-ranked model (lowest avg score) = 1.0
-    best_cost = float(
-        plot_df.loc[plot_df["Average Score"].idxmin(), "Cost (USD per 1M)"]
-    )
-    plot_df["Cost (USD per 1M)"] = plot_df["Cost (USD per 1M)"] / best_cost
     frontier = pareto_frontier(results)
 
     with matplotlib.rc_context(_NATURE_RC):
@@ -320,7 +327,7 @@ def create_plot(
 
             if len(closed_data) > 0:
                 ax.errorbar(
-                    closed_data["Cost (USD per 1M)"].to_numpy(),
+                    closed_data["Cost per task"].to_numpy(),
                     closed_data["Average Score"].to_numpy(),
                     yerr=[
                         closed_data["Lower"].to_numpy(),
@@ -342,7 +349,7 @@ def create_plot(
             if len(open_data) > 0:
                 label = f"Tier {tier_num}" if len(closed_data) == 0 else None
                 ax.errorbar(
-                    open_data["Cost (USD per 1M)"].to_numpy(),
+                    open_data["Cost per task"].to_numpy(),
                     open_data["Average Score"].to_numpy(),
                     yerr=[open_data["Lower"].to_numpy(), open_data["Upper"].to_numpy()],
                     fmt="D",  # diamond for open-weight models
@@ -357,19 +364,6 @@ def create_plot(
                     capsize=2,
                     capthick=0.9,
                 )
-
-        # Annotate points
-        for _, row in plot_df.iterrows():
-            n_b = int(row["N Bench"])
-            penalty_suffix = "‡" if n_b == 1 else ("†" if n_b == 2 else "")
-            ax.annotate(
-                str(row["Model Name"]) + penalty_suffix,
-                (float(row["Cost (USD per 1M)"]), float(row["Average Score"])),
-                xytext=(5, 3),
-                textcoords="offset points",
-                fontsize=7,
-                color="#444444",
-            )
 
         # Overlay company logos centered on each marker
         if companies:
@@ -395,7 +389,7 @@ def create_plot(
                 imagebox = OffsetImage(arr, zoom=zoom)
                 ab = AnnotationBbox(
                     imagebox,
-                    (float(row["Cost (USD per 1M)"]), float(row["Average Score"])),
+                    (float(row["Cost per task"]), float(row["Average Score"])),
                     frameon=False,
                     pad=0,
                     box_alignment=(0.5, 0.5),
@@ -403,10 +397,11 @@ def create_plot(
                 )
                 ax.add_artist(ab)
 
-        base_title = "LLM Model Performance vs. Cost"
+        base_title = "LLM Performance vs. Cost per Task"
         ax.set_title(f"{base_title}\n{category}" if category else base_title, pad=12)
         ax.set_ylabel(_SCORE_LABEL)
-        ax.set_xlabel("Cost relative to best model (log scale)")
+        ax.set_xlabel("Cost per task (USD, log scale)")
+        fig.text(0.5, 0.01, _COST_CREDIT, ha="center", fontsize=8, color="#666666")
         ax.grid(True, linestyle="--", linewidth=0.6, alpha=0.5)
 
         tier_handles, _ = ax.get_legend_handles_labels()
@@ -438,7 +433,7 @@ def create_plot(
         ]
         if frontier:
             (frontier_line,) = ax.plot(
-                [cost / best_cost for cost, _ in frontier],
+                [cost for cost, _ in frontier],
                 [gap * 100 for _, gap in frontier],
                 color="#283747",
                 linewidth=1.4,
@@ -451,24 +446,46 @@ def create_plot(
             )
             legend_elements.insert(0, frontier_line)
 
-        # Keep the PNG from widening around the legend and shrinking logos at display width.
-        # Leave room at the top and bottom for quadrant labels.
-        legend_bounds = (0, 0.08, 1, 0.84) if quadrants else None
-        ax.legend(handles=legend_elements, loc="best", bbox_to_anchor=legend_bounds)
+        # A legend inside the axes can hide models at the low-cost end of the frontier.
+        ax.legend(handles=legend_elements, loc="upper left", bbox_to_anchor=(1.01, 1))
 
-        ax.set_xscale("log")
+        ax.set_xscale("log", base=10)
+        prices = plot_df["Cost per task"]
+        ax.set_xlim(prices.min() / 1.6, prices.max() * 2.5)
+        ax.xaxis.set_major_locator(matplotlib.ticker.LogLocator(subs=(1, 2, 5)))
         ax.xaxis.set_major_formatter(
             matplotlib.ticker.FuncFormatter(
-                lambda x, _: f"{x:g}" if x >= 1 else f"{x:.2g}"
+                lambda x, _: f"${x:.2f}" if 0.01 <= x < 1 else f"${x:g}"
             )
         )
         upper_limit = get_y_upper_limit(_plotted_max(results))
         ax.set_ylim(upper_limit, 0)
 
+        # Stagger nearby labels in screen space so the log scale doesn't pile them up.
+        labels: list[tuple[float, float]] = []
+        for _, row in plot_df.iterrows():
+            n_b = int(row["N Bench"])
+            suffix = "‡" if n_b == 1 else ("†" if n_b == 2 else "")
+            point = (float(row["Cost per task"]), float(row["Average Score"]))
+            x, y = ax.transData.transform(point) * 72 / fig.dpi
+            dy = 5
+            if any(abs(x - px) < 36 and abs(y + dy - py) < 9 for px, py in labels):
+                dy = -10
+            labels.append((x, y + dy))
+            ax.annotate(
+                str(row["Model Name"]) + suffix,
+                point,
+                xytext=(6, dy),
+                textcoords="offset points",
+                fontsize=8,
+                color="#333333",
+                path_effects=[effects.withStroke(linewidth=1.6, foreground="white")],
+            )
+
         if quadrants:
             import numpy as np
 
-            x_mid = 10 ** float(np.mean(np.log10(plot_df["Cost (USD per 1M)"])))
+            x_mid = 10 ** float(np.mean(np.log10(prices)))
             y_mid = float(plot_df["Average Score"].median())
             x_lo, x_hi = ax.get_xlim()
 
@@ -556,7 +573,7 @@ def create_ranking_plot(
     """Create a horizontal ranking plot with models ordered by score.
 
     Args:
-        results: List of tuples (model, avg, lower_err, upper_err, n, cost) from main computation
+        results: Ranked tuples (model, avg, lower_err, upper_err, n, cost_per_task)
         output_filename: Path to save the PNG output
         tier_mapping: Model name -> tier, computed over the full category ranking
         open_models: Set of open source model names
@@ -587,7 +604,7 @@ def create_ranking_plot(
         max_tier = max(tier_mapping.values()) if tier_mapping else 1
         colors = [_NATURE_COLORS[i % len(_NATURE_COLORS)] for i in range(max_tier)]
 
-        costs = [cost for _, _, _, _, _, cost in sorted_results if cost is not None]
+        costs = [cost for *_, cost in sorted_results if has_log_price(cost)]
         min_cost = min(costs) if costs else 1
         max_cost = max(costs) if costs else 100
         log_min = math.log10(min_cost)
@@ -608,7 +625,7 @@ def create_ranking_plot(
             is_open = open_models and model in open_models
             marker = "D" if is_open else "o"
 
-            if cost is not None and log_max != log_min:
+            if has_log_price(cost) and log_max != log_min:
                 normalized = (math.log10(cost) - log_min) / (log_max - log_min)
                 markersize = 5 + normalized * 12
             else:
@@ -666,6 +683,10 @@ def create_ranking_plot(
         if intervals:
             xlabel += f"\n[a–b] = {RANK_INTERVAL:.0%} rank interval from resampling benchmarks"
         ax.set_xlabel(xlabel)
+        fig.text(
+            0.5, 0.01, f"Larger markers indicate higher cost per task. {_COST_CREDIT}",
+            ha="center", fontsize=8, color="#666666",
+        )
         base_title = "Model Ranking"
         ax.set_title(f"{base_title} — {category}" if category else base_title, pad=12)
         ax.grid(True, axis="x", linestyle="--", linewidth=0.6, alpha=0.5)
@@ -820,8 +841,11 @@ def _load_models_toml(filepath: str) -> dict[str, dict[str, Any]]:
 
     Returns a dict mapping model name to its metadata dict.
     """
-    with open(filepath, "rb") as f:
-        return tomllib.load(f)
+    try:
+        with open(filepath, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        sys.exit(f"Error: Cannot read '{filepath}': {exc}")
 
 
 def load_data(
@@ -833,16 +857,18 @@ def load_data(
     dict[str, str],
     str,
     list[str],
+    dict[str, float],
 ]:
     """Load benchmarks for a category and model metadata from centralized data files.
 
-    Returns (benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names).
+    Returns (benchmarks, token costs, open flags, companies, title, benchmark names, task costs).
     company_dict maps model name to logo slug (e.g. "google", "anthropic"); models without a
     company field are omitted.
     """
     data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     benchmarks_file = os.path.join(data_dir, "benchmarks.toml")
     models_file = os.path.join(data_dir, "models.toml")
+    task_costs_file = os.path.join(data_dir, "task_costs.toml")
 
     for path in (benchmarks_file, models_file):
         if not os.path.exists(path):
@@ -850,6 +876,7 @@ def load_data(
 
     raw_benchmarks = _load_benchmarks_toml(benchmarks_file)
     models_dict = _load_models_toml(models_file)
+    estimates = _load_models_toml(task_costs_file) if os.path.exists(task_costs_file) else {}
 
     # Schema validation
     valid_cats = set(CATEGORIES.keys())
@@ -935,7 +962,12 @@ def load_data(
     )
 
     cost_dict: dict[str, float] = {}
+    task_costs: dict[str, float] = {}
     for model, metadata in models_dict.items():
+        # Exact version IDs prevent an old estimate surviving a model upgrade.
+        task_cost = estimates.get(metadata.get("livebench_id", ""), {}).get(category)
+        if type(task_cost) in (int, float) and has_log_price(task_cost):
+            task_costs[model] = task_cost
         if metadata.get("cost") is not None:
             cost = float(metadata["cost"])
             if has_log_price(cost):
@@ -948,19 +980,19 @@ def load_data(
     }
     title = CATEGORIES[category]
 
-    return benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names
+    return benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names, task_costs
 
 
 def _compute_raw(category: str) -> RawRanking:
     """Load data, rank models, and bootstrap over benchmarks for rank intervals and tiers."""
-    benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names = load_data(
-        category
+    benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names, task_costs = (
+        load_data(category)
     )
     results, model_scores = calculate_rankings(benchmarks, cost_dict)
     return RawRanking(
         results,
         model_scores,
-        cost_dict,
+        task_costs,
         open_dict,
         company_dict,
         title,
@@ -999,6 +1031,7 @@ def compute_rankings(category: str) -> dict[str, Any]:
                 "n_bench": n,
                 "cost": cost,
                 "rel_cost": round(rel_cost, 6) if rel_cost is not None else None,
+                "cost_per_task": raw.task_costs.get(model),
                 "tier": tier_mapping.get(model, 0),
                 "is_open": model in raw.open_dict,
                 "company": raw.company_dict.get(model),
@@ -1041,6 +1074,7 @@ def build_data_changelog() -> list[dict[str, str]]:
         "--",
         "data/benchmarks.toml",
         "data/models.toml",
+        "data/task_costs.toml",
     ]
 
     try:
@@ -1078,7 +1112,7 @@ def main() -> None:
         "-p",
         "--plot",
         action="store_true",
-        help="Generate a PNG plot of model performance vs. cost",
+        help="Generate PNG plots of model rankings and performance vs. USD per task",
     )
     parser.add_argument(
         "-d",
@@ -1233,21 +1267,16 @@ def main() -> None:
 
     # Generate plot if requested
     if args.plot:
-        # Filter results to only include models with cost data
-        plottable_results = [r for r in results if r[5] is not None]
-        excluded = [r[0] for r in results if r[5] is None]
+        plot_results = raw.plot_results()
+        plottable_results = [r for r in plot_results if r[5] is not None]
+        excluded = [r[0] for r in plot_results if r[5] is None]
 
         if excluded:
             print(
-                f"\nNote: {len(excluded)} model(s) excluded from cost plot (no cost data): {', '.join(excluded)}"
-            )
-
-        if not plottable_results:
-            print(
-                "\nError: No models with cost data available for plotting.",
+                f"\nWarning: No task cost for {', '.join(excluded)}. "
+                "Omitting these models from the scatter plot.",
                 file=sys.stderr,
             )
-            sys.exit(1)
 
         figures_dir = os.path.join(
             os.path.dirname(os.path.abspath(__file__)), "figures"
@@ -1255,21 +1284,22 @@ def main() -> None:
         os.makedirs(figures_dir, exist_ok=True)
         open_models = set(open_dict.keys()) if open_dict else set()
 
-        plot_filename = os.path.join(figures_dir, f"{title}.png")
-        create_plot(
-            plottable_results,
-            plot_filename,
-            tier_mapping,
-            open_models,
-            category=title,
-            quadrants=args.quadrants,
-            model_scores=raw.model_scores,
-            companies=raw.company_dict,
-        )
+        if plottable_results:
+            plot_filename = os.path.join(figures_dir, f"{title}.png")
+            create_plot(
+                plottable_results,
+                plot_filename,
+                tier_mapping,
+                open_models,
+                category=title,
+                quadrants=args.quadrants,
+                model_scores=raw.model_scores,
+                companies=raw.company_dict,
+            )
 
         ranking_plot_filename = os.path.join(figures_dir, f"{title}_ranking.png")
         create_ranking_plot(
-            results,
+            plot_results,
             ranking_plot_filename,
             tier_mapping,
             open_models,

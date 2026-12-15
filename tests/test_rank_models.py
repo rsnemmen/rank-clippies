@@ -166,6 +166,7 @@ def _patch_data(
         dict[str, str],
         str,
         list[str],
+        dict[str, float],
     ]:
         return (
             benchmarks,
@@ -174,6 +175,7 @@ def _patch_data(
             {},
             "Synthetic",
             [str(b.get("__name", f"bench-{i}")) for i, b in enumerate(benchmarks, 1)],
+            {"alpha": 1.25, "beta": 0.25},
         )
 
     monkeypatch.setattr(rank_models, "load_data", fake_load_data)
@@ -347,9 +349,9 @@ def test_compute_rankings_export_shape(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_data(
         monkeypatch,
         [
-            {"__name": "score_one", "min_score": 0, "alpha": 100, "beta": 50},
-            {"__name": "rank_one", "known_totals": 10, "alpha": 2, "beta": 4},
-            {"__name": "score_two", "min_score": 0, "alpha": 80, "beta": 100},
+            {"__name": "score_one", "min_score": 0, "alpha": 100, "beta": 50, "solo": 20},
+            {"__name": "rank_one", "known_totals": 10, "alpha": 2, "beta": 4, "solo": 9},
+            {"__name": "score_two", "min_score": 0, "alpha": 80, "beta": 100, "solo": 30},
         ],
     )
 
@@ -381,6 +383,12 @@ def test_compute_rankings_export_shape(monkeypatch: pytest.MonkeyPatch) -> None:
     }
     for row in exported["models"]:
         assert row["median_pct"] == pytest.approx(sorted(row["raw_scores"])[1])
+
+    by_name = {row["name"]: row for row in exported["models"]}
+    assert by_name["alpha"]["cost"] == 10
+    assert by_name["alpha"]["cost_per_task"] == 1.25
+    assert by_name["beta"]["cost_per_task"] == 0.25
+    assert by_name["solo"]["cost_per_task"] is None
 
     model = exported["models"][0]
     assert model["rank_lo"] <= model["rank"] <= model["rank_hi"]

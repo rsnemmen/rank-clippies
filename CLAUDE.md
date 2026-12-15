@@ -40,12 +40,12 @@ Stdlib-only for core; pandas/matplotlib/numpy are imported lazily inside plottin
 
 `rank_models.py`:
 - `_load_benchmarks_toml(filepath)` / `_load_models_toml(filepath)` — load TOML data via `tomllib`
-- `load_data(category)` — loads `data/benchmarks.toml` + `data/models.toml`, validates benchmark schema (including scores below `min_score` and ranks outside `1..known_totals`), filters by category tag, and returns `(benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names)`
+- `load_data(category)` — loads the benchmarks, models and LiveBench task costs, validates benchmark schema, filters by category tag, and returns `(benchmarks, cost_dict, open_dict, company_dict, title, benchmark_names, task_costs)`
 - `_compute_raw(category)` — returns a `RawRanking` NamedTuple: ranked tuples, raw model scores, metadata, and bootstrap replicates
 - `compute_rankings(category)` — builds the JSON-serializable shape consumed by the static website (adds `rank_lo`/`rank_hi`)
 - `main()` — handles CLI parsing, ASCII table output, optional plotting, and `--export-json`
 - `categorize_tiers(results, replicates)` — wraps `assign_tiers` and prints the `--debug` trace
-- `create_plot()` — scatter plot (performance vs. cost, log-scale X); cost is normalized so the best-ranked model = 1.0; saves `<basename>.png`; optional `-q`/`--quadrants` flag shades and labels four regions (Best value / Premium / Budget / Avoid) using geometric-mean cost and median score as midpoints
+- `create_plot()` — scatter plot of performance vs. USD per attempted LiveBench task on a log-scale X-axis. The optional `-q`/`--quadrants` flag shades and labels four regions using geometric-mean task cost and median score as midpoints.
 - `create_ranking_plot()` — horizontal ranking chart; saves `<basename>_ranking.png`
 
 ## Project Structure
@@ -56,7 +56,8 @@ Stdlib-only for core; pandas/matplotlib/numpy are imported lazily inside plottin
 ├── ranking_math.py         # Shared normalization, aggregation, bootstrap tiering
 ├── data/
 │   ├── benchmarks.toml     # Benchmark definitions and scores
-│   └── models.toml         # Model cost, open-weight, and company metadata
+│   ├── models.toml         # Token price, LiveBench ID, open-weight and company metadata
+│   └── task_costs.toml     # Generated LiveBench task costs by exact model version
 ├── docs/
 │   ├── app.js              # Static website logic
 │   ├── assets/logos/       # Company logo PNGs (white monochrome, transparent bg)
@@ -64,6 +65,7 @@ Stdlib-only for core; pandas/matplotlib/numpy are imported lazily inside plottin
 │   └── index.html
 ├── figures/                # Generated PNG plots (ignored)
 ├── scripts/
+│   ├── refresh_task_costs.py  # Update the offline task costs from LiveBench
 │   └── fetch_logos.py      # One-time helper to download/rasterize logos (needs cairosvg)
 └── tests/
     └── test_rank_models.py

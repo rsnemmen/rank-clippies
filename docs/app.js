@@ -64,6 +64,12 @@ function updateDataTimestamp(data) {
 }
 
 function renderBenchmarkSources(data) {
+  document.getElementById("task-scope").textContent = {
+    general: "466 tasks across all seven suites",
+    coding: "42 Coding and Long Agentic tasks",
+    agentic: "18 Long Agentic tasks",
+    stem: "374 Reasoning, Data Analysis and Research tasks",
+  }[data.category];
   const listEl = document.getElementById("benchmark-sources-list");
   listEl.replaceChildren();
 
@@ -157,15 +163,25 @@ function pseudoRand(seed) {
 
 // ── Scatter chart ────────────────────────────────────────────────────────────
 
-function hasScatterCost(model) {
-  return Number.isFinite(model.cost) && model.cost > 0 &&
-    Number.isFinite(model.rel_cost) && model.rel_cost > 0;
+function hasTaskCost(model) {
+  return Number.isFinite(model?.cost_per_task) && model.cost_per_task > 0;
+}
+
+function taskCostLabel(model, leader) {
+  if (!hasTaskCost(model)) return "Task cost unavailable";
+  const cost = model.cost_per_task;
+  const amount = cost < 0.1 ? cost.toPrecision(2) : cost.toFixed(2);
+  const label = `$${amount} per task`;
+  if (!hasTaskCost(leader)) return label;
+  const ratio = cost / leader.cost_per_task;
+  const name = leader.name[0].toUpperCase() + leader.name.slice(1);
+  return `${label} (${ratio < 0.1 ? ratio.toPrecision(2) : ratio.toFixed(2)}× ${name})`;
 }
 
 function paretoFrontier(plottable) {
   // Compare the exported gaps at the same precision as the PNG frontier.
   const priced = plottable.filter(m => Number.isFinite(m.avg_pct))
-    .sort((a, b) => a.cost - b.cost || a.avg_pct - b.avg_pct);
+    .sort((a, b) => a.cost_per_task - b.cost_per_task || a.avg_pct - b.avg_pct);
   const frontier = [];
   let bestGap = Infinity;
   for (const model of priced) {
@@ -177,10 +193,10 @@ function paretoFrontier(plottable) {
   return frontier;
 }
 
-function buildScatterTraces(models, palette) {
-  const plottable = models.filter(hasScatterCost);
+function buildScatterTraces(models, palette, leader) {
+  const plottable = models.filter(hasTaskCost);
   const frontier = paretoFrontier(plottable);
-  const frontierGaps = new Map(frontier.map(m => [m.cost, m.avg_pct]));
+  const frontierGaps = new Map(frontier.map(m => [m.cost_per_task, m.avg_pct]));
 
   // One trace per (tier, is_open) pair
   const groups = new Map();
@@ -196,7 +212,7 @@ function buildScatterTraces(models, palette) {
       type: "scatter",
       mode: frontier.length > 1 ? "lines+markers" : "markers",
       name: "Pareto frontier",
-      x: frontier.map(m => m.rel_cost),
+      x: frontier.map(m => m.cost_per_task),
       y: frontier.map(m => m.avg_pct * 100),
       line: { color: "#283747", width: 1.8 },
       marker: { symbol: "circle-open", size: 17, color: "#283747", line: { width: 1.4 } },
@@ -216,7 +232,7 @@ function buildScatterTraces(models, palette) {
 
     traces.push({
       type: "scatter",
-      x: gm.map(m => m.rel_cost),
+      x: gm.map(m => m.cost_per_task),
       y: gm.map(m => m.avg_pct * 100),
       error_y: {
         type: "data",
@@ -244,8 +260,8 @@ function buildScatterTraces(models, palette) {
         range: rankRange(m),
         name: m.name,
         n_bench: m.n_bench,
-        cost: m.cost,
-        frontier: frontierGaps.get(m.cost) === m.avg_pct ? "<br>On the Pareto frontier" : "",
+        taskCost: taskCostLabel(m, leader),
+        frontier: frontierGaps.get(m.cost_per_task) === m.avg_pct ? "<br>On the Pareto frontier" : "",
         open: m.is_open,
         median: rawMedian(m),
         raw: m.raw_scores.map(s => (s * 100).toFixed(1)).join(", ") || "—",
@@ -254,7 +270,7 @@ function buildScatterTraces(models, palette) {
         "<b>%{customdata.name}</b> (Rank %{customdata.rank})<br>" +
         "Plausible rank range (68%): %{customdata.range}<br>" +
         "Adjusted gap to best: %{y:.1f} (raw median %{customdata.median})<br>" +
-        "Cost: $%{customdata.cost} per 1M tokens (%{x:.2f}× best)<br>" +
+        "%{customdata.taskCost}<br>" +
         "Benchmarks (n=%{customdata.n_bench}): %{customdata.raw}<br>" +
         "%{customdata.open}%{customdata.frontier}<extra></extra>",
     });
@@ -264,22 +280,29 @@ function buildScatterTraces(models, palette) {
 }
 
 function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
-  const plottable = models.filter(hasScatterCost);
+  const plottable = models.filter(hasTaskCost);
   // Size the axis to the error bars, not just the scores: shrinkage pulls the worst scores in.
   const scores = plottable.map(m => (m.avg_pct + (m.upper_err ?? 0)) * 100);
-  const costs = plottable.map(m => m.rel_cost);
+  const costs = plottable.map(m => m.cost_per_task);
   const logCosts = costs.map(c => Math.log10(c));
   const maxScore = scores.length ? Math.max(...scores) : 100;
   const upper = Math.max(10, Math.min(Math.ceil(maxScore / 10) * 10, 100));
   const xPadding = 0.4;
   const logXMin = logCosts.length ? Math.min(...logCosts) - xPadding : -xPadding;
   const logXMax = logCosts.length ? Math.max(...logCosts) + xPadding : xPadding;
+  const ticks = [];
+  for (let power = Math.floor(logXMin); power <= logXMax; power++) {
+    for (const multiplier of [1, 2, 5]) ticks.push(Number(`${multiplier}e${power}`));
+  }
 
   const layout = {
-    title: { text: `LLM Performance vs. Cost<br><sub>${title}</sub>`, x: 0.5, xanchor: "center" },
+    title: { text: `LLM Performance vs. Cost per Task<br><sub>${title}</sub>`, x: 0.5, xanchor: "center" },
     xaxis: {
-      title: "Cost relative to best model (log scale)",
+      title: "Cost per task (USD, log scale)",
       type: "log",
+      tickmode: "array",
+      tickvals: ticks,
+      ticktext: ticks.map(x => "$" + (x >= 0.01 && x < 1 ? x.toFixed(2) : x)),
       range: [logXMin, logXMax],
       showgrid: true,
       gridcolor: "#d0d0d0",
@@ -321,7 +344,8 @@ function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
   if (showQuadrants && costs.length >= 2) {
     const logXMid = logCosts.reduce((a, b) => a + b, 0) / logCosts.length;
     const xMin = 10 ** logXMin;
-    const yMid = [...scores].sort((a, b) => a - b)[Math.floor(scores.length / 2)];
+    const gaps = plottable.map(m => m.avg_pct * 100).sort((a, b) => a - b);
+    const yMid = (gaps[Math.floor((gaps.length - 1) / 2)] + gaps[Math.floor(gaps.length / 2)]) / 2;
     const xMid = 10 ** logXMid;
     const xMax = 10 ** logXMax;
     const labelOffset = 0.15;
@@ -348,7 +372,7 @@ function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
     const labelAnnotations = plottable.map(m => {
       const suffix = m.n_bench === 1 ? "‡" : m.n_bench === 2 ? "†" : "";
       return {
-        x: Math.log10(m.rel_cost),
+        x: Math.log10(m.cost_per_task),
         y: m.avg_pct * 100,
         xref: "x",
         yref: "y",
@@ -367,22 +391,20 @@ function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
     layout.annotations = [...layout.annotations, ...labelAnnotations];
   }
 
-  // Company logos centered on each data point (pixel-sized for consistent visual appearance)
-  const LOGO_SIZE_PX = 14;
+  // Plotly images use axis range coordinates (decades on a log axis) and sizes in axis units.
+  const plotHeight = layout.height - layout.margin.t - layout.margin.b;
   layout.images = plottable
     .filter(m => m.company)
     .map(m => ({
       source: `assets/logos/${m.company}.png`,
       xref: "x",
       yref: "y",
-      x: m.rel_cost,
+      x: Math.log10(m.cost_per_task),
       y: m.avg_pct * 100,
       xanchor: "center",
       yanchor: "middle",
-      sizex: LOGO_SIZE_PX,
-      sizey: LOGO_SIZE_PX,
-      xsizemode: "pixel",
-      ysizemode: "pixel",
+      sizex: (logXMax - logXMin) * 0.04,
+      sizey: upper * 8 / plotHeight,
       sizing: "contain",
       layer: "above",
     }));
@@ -392,11 +414,11 @@ function buildScatterLayout(models, palette, showQuadrants, showLabels, title) {
 
 // ── Ranking chart ────────────────────────────────────────────────────────────
 
-function buildRankingTraces(models, palette) {
+function buildRankingTraces(models, palette, leader) {
   const sorted = [...models].sort((a, b) => a.avg_pct - b.avg_pct);
   const n = sorted.length;
 
-  const costs = sorted.map(m => m.cost).filter(c => c != null);
+  const costs = sorted.filter(hasTaskCost).map(m => m.cost_per_task);
   const logMin = costs.length ? Math.log10(Math.min(...costs)) : 0;
   const logMax = costs.length ? Math.log10(Math.max(...costs)) : 1;
 
@@ -413,8 +435,8 @@ function buildRankingTraces(models, palette) {
       if (!gm.length) continue;
 
       const markerSizes = gm.map(m => {
-        if (m.cost == null || logMax === logMin) return 8;
-        return 5 + ((Math.log10(m.cost) - logMin) / (logMax - logMin)) * 12;
+        if (!hasTaskCost(m) || logMax === logMin) return 8;
+        return 5 + ((Math.log10(m.cost_per_task) - logMin) / (logMax - logMin)) * 12;
       });
 
       traces.push({
@@ -447,6 +469,7 @@ function buildRankingTraces(models, palette) {
           range: rankRange(m),
           name: m.name,
           n_bench: m.n_bench,
+          taskCost: taskCostLabel(m, leader),
           median: rawMedian(m),
           raw: m.raw_scores.map(s => (s * 100).toFixed(1)).join(", ") || "—",
           open: m.is_open,
@@ -455,6 +478,7 @@ function buildRankingTraces(models, palette) {
           "<b>%{customdata.name}</b> (Rank %{customdata.rank})<br>" +
           "Plausible rank range (68%): %{customdata.range}<br>" +
           "Adjusted gap to best: %{x:.1f} (raw median %{customdata.median})<br>" +
+          "%{customdata.taskCost}<br>" +
           "Benchmarks (n=%{customdata.n_bench}): %{customdata.raw}<br>" +
           "%{customdata.open}<extra></extra>",
       });
@@ -562,11 +586,13 @@ function renderCharts(data) {
   const models = filterModels(data.models, filters);
   const { palette, title } = data;
 
-  const scatterTraces = buildScatterTraces(models, palette);
+  // Keep the comparison fixed to the full category, even if a filter hides its leader.
+  const leader = data.models[0];
+  const scatterTraces = buildScatterTraces(models, palette, leader);
   const scatterLayout = buildScatterLayout(models, palette, filters.showQuadrants, filters.showLabels, title);
   Plotly.react("scatter-chart", scatterTraces, scatterLayout, PLOTLY_CONFIG);
 
-  const { traces: rankTraces, sorted, n } = buildRankingTraces(models, palette);
+  const { traces: rankTraces, sorted, n } = buildRankingTraces(models, palette, leader);
   const rankLayout = buildRankingLayout(sorted, n, title);
   Plotly.react("ranking-chart", rankTraces, rankLayout, PLOTLY_CONFIG);
 }

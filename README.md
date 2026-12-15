@@ -2,7 +2,7 @@
 
 A command-line tool that computes a unified model ranking from multiple benchmark leaderboards. It normalizes each benchmark score to a common 0–1 scale (the gap to the best tracked model), takes the median across benchmarks, shrinks models with few benchmarks toward a below-average result, and outputs a single sorted table so you can compare models at a glance. Rank ranges and tiers come from resampling the benchmarks, so they show how much each position depends on which benchmarks happen to be included.
 
-Visualize model performance with tiering: Generate scatter plots showing performance vs. cost, with models color-coded by "indistinguishable from best" performance tiers.
+Scatter plots compare performance with the estimated dollar cost of attempting one LiveBench task in the selected category. Colors show performance tiers. The terminal table keeps its relative token-price comparison.
 
 ## Quick start
 
@@ -42,13 +42,13 @@ python rank_models.py general --plot --quadrants
 
 Plots are written to `figures/General intelligence.png` and `figures/General intelligence_ranking.png` (the `figures/` directory is created automatically).
 
-This will output two plots. The first is the average ranking as a function of API cost:
-![](docs/general.png)  
-**Figure 1. General intelligence vs. model cost.** The vertical axis shows the adjusted median gap to the best tracked model as a percentage of each benchmark's range (0 = best). The horizontal axis shows cost relative to the best-ranked model on a log scale (best model = 1). The Pareto frontier connects models that improve on every cheaper model, with one point for the best score at each qualifying price. Colors indicate performance tiers, circles indicate proprietary models, and diamonds indicate open-weight models. Error bars show the spread between the first and third quartiles of a model's benchmark gaps for models with at least three benchmarks.
+![General intelligence vs. LiveBench cost per task](docs/general.png)
 
-The second plot is a different visualization of the tiers: 
-![](docs/general_ranking.png)  
-**Figure 2: Model ranking (general intelligence).** Bigger circles indicate more expensive models. Small semi-transparent dots show the individual per-benchmark gaps, revealing the spread, skewness, and outliers behind each aggregate score. The `[a–b]` after each name is the model's 68% rank range from resampling benchmarks.
+**Figure 1. General intelligence vs. cost per task.** The vertical axis shows the adjusted median gap to the best tracked model as a percentage of each benchmark's range (0 = best). The horizontal axis shows USD per attempted task on a base-10 log scale. The Pareto frontier connects models that improve on every cheaper model, with one point for the best score at each qualifying price. Colors indicate performance tiers, circles indicate proprietary models, and diamonds indicate open-weight models. Error bars show the spread between the first and third quartiles of a model's benchmark gaps for models with at least three benchmarks.
+
+![General intelligence rankings](docs/general_ranking.png)
+
+**Figure 2. Model ranking (general intelligence).** Larger markers indicate higher cost per task. Small semi-transparent dots show the individual per-benchmark gaps, revealing the spread, skewness, and outliers behind each aggregate score. The `[a–b]` after each name is the model's 68% rank range from resampling benchmarks.
 
 To regenerate plots for all four categories in one shot:
 
@@ -100,12 +100,14 @@ python rank_models.py [category] [-p|--plot] [-d|--debug] [-q|--quadrants]
 ### Automation shortcuts
 
 ```bash
+make refresh-task-costs
 make refresh-plots
 make refresh-ranking-data
 make test
 make validate
 ```
 
+- `make refresh-task-costs` downloads the pinned LiveBench CSV and updates the offline task costs.
 - `make refresh-plots` regenerates all plot PNGs for the four categories.
 - `make refresh-ranking-data` rewrites website JSON under `docs/data/`.
 - `make test` runs `pytest tests/ -v`.
@@ -113,7 +115,7 @@ make validate
 
 ## Input format for data files
 
-Active model data lives in two centralized TOML files under `data/`, parsed with Python's
+Active model data lives in TOML files under `data/`, parsed with Python's
 standard-library `tomllib`. `data/retired.toml` is a historical archive and is not loaded
 into rankings or website exports.
 
@@ -177,11 +179,13 @@ One TOML table per model, alphabetical by model name. Each entry holds USD cost 
 ```toml
 # Haiku 5.5 — Anthropic
 [haiku]
+livebench_id = "claude-haiku-5.5"
 cost = 0.6
 open = false
 
 # Kimi K3.1 Pro — Moonshot
 [kimi]
+livebench_id = "kimi-k3.1-pro"
 cost = 12
 open = true
 ```
@@ -191,10 +195,42 @@ Keys name the model line, not a version. The comment above each entry records th
 | Field | Description |
 |-------|-------------|
 | `cost` | USD per 1M tokens (input + output combined). Missing pricing shows `N/A` in Rel. Cost column. |
+| `livebench_id` | Exact model version in LiveBench's cost CSV. Update it with the version comment and scores, or omit it when there is no matching run. |
 | `open` | `true` = open-weight model (drawn as a **diamond** in scatter plots). `false` = proprietary (drawn as a **circle**). |
 
 Models absent from `models.toml` show `N/A` in the Rel. Cost column.
 
+### Cost per attempted task
+
+The plots use [LiveBench 2.0 cost data](https://livebench.ai/data/20261106/cost.csv)
+from the November 6, 2026 release, adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We sum the dollar spend across the selected suites and divide by the sum of their
+task counts (`nq_*`). Each attempt counts once, including unsuccessful attempts.
+The leaderboard's separate cost per successful task also adjusts for the score.
+
+| Category | LiveBench suites | Attempts |
+|---|---|---:|
+| General | All seven | 466 |
+| Coding | Coding and Long Agentic | 42 |
+| Agentic | Long Agentic | 18 |
+| STEM | Reasoning, Data Analysis and Research | 374 |
+
+These are workload-specific estimates. [LiveBench](https://livebench.ai/#/methodology)
+prices model calls at provider list rates, including cached input, and excludes
+harness helper calls. The [release notes](https://livebench.ai/data/20261106/notes.json)
+describe the reasoning settings, including xhigh for Fable 5.2. We use the 1017
+run for DeepSeek Flash 4.1 because the saved scores predate the 1214 run.
+
+`make refresh-task-costs` matches the exact IDs in `data/models.toml` and writes
+`data/task_costs.toml`. To use a saved copy of the same release, run
+`python scripts/refresh_task_costs.py --csv path/to/cost.csv`. Review the changes
+and run `make refresh-plots` and `make refresh-ranking-data`. Plotting, ranking and
+export work offline.
+
+Missing suite data leaves the affected category unpriced. Models without a positive
+cost stay in the rankings and are omitted from the scatter plot. Website tooltips
+show dollars per task and, when available, the cost multiple relative to the
+category's top-ranked model, even if filters hide it.
 
 ## Methodology
 
@@ -287,9 +323,10 @@ See the sample in [Quick start](#quick-start).
 | **Gap**          | Median gap to the best tracked model after coverage shrinkage (§3), 0–1 scale (lower = better). |
 | **-IQR / +IQR**  | Lower (`median − Q1`) and upper (`Q3 − median`) spread across benchmarks, or `N/A`. |
 | **# Benchmarks** | Number of benchmarks the model was evaluated on.                            |
-| **Rel. Cost**    | Cost relative to the best-ranked model (best = 1.000), or `N/A` if unavailable. |
+| **Rel. Cost**    | Token price relative to the highest-ranked model with pricing (1.000), or `N/A` if unavailable. |
 
 The JSON export (`--export-json`) carries the same values per model (`avg_pct` holds the gap, `median_pct` the raw median before shrinkage, `rank_lo`/`rank_hi` the rank range) plus top-level `uncertainty` and `shrinkage` blocks with the bootstrap settings and the prior.
+Each model's `cost_per_task` is the category's USD estimate or `null`. The `cost` and `rel_cost` fields retain their token-price meanings.
 
 ### Visualization Plot (`--plot`)
 

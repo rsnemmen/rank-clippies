@@ -36,7 +36,7 @@ Implemented in `ranking_math.py`. `bootstrap_scores` resamples the category's be
 - `assign_tiers`: the best remaining model leads a tier; walking down the ranking, each model joins while `P(score_i ≤ score_leader) ≥ TIER_ALPHA` (0.16) over resamples where both have data; the first that fails leads the next tier. Tiers are therefore contiguous in rank order.
 
 ### Cost Metric
-Use USD per 1M tokens (input + output combined) as the cost metric for consistent relative comparisons across providers. In both the ASCII table and the scatter plot, costs are normalized so the best-ranked model = 1.000; all other values are multiples of that baseline.
+The ASCII table and JSON `cost` / `rel_cost` use USD per 1M tokens (input + output combined), with the highest-ranked priced model as the relative baseline. Plots use `cost_per_task` in USD per attempted LiveBench task for the category. Update `livebench_id` with model versions and run `make refresh-task-costs` to refresh the offline snapshot. Keep models without task costs in the ranking and omit them from the scatter plot.
 
 ### Benchmark Sources
 **General reasoning:** LiveBench, Arena, Artificial Analysis Intelligence Index, Scale's Humanity's Last Exam, SimpleBench, MMMLU, GPQA Diamond, CharXiv, NYT Connections
@@ -185,7 +185,8 @@ except ImportError as exc:
 ├── ranking_math.py         # Shared normalization, median aggregation, bootstrap tiering
 ├── data/
 │   ├── benchmarks.toml     # All benchmarks with category tags (single source of truth)
-│   └── models.toml         # All model metadata: cost and open-weight flag
+│   ├── models.toml         # Token prices, LiveBench IDs, company and open-weight flag
+│   └── task_costs.toml     # Generated LiveBench USD per task by category
 ├── docs/
 │   ├── app.js              # Static website logic
 │   ├── data/               # Generated JSON consumed by the website
@@ -215,7 +216,7 @@ except ImportError as exc:
 
 - **ASCII Table:** Fixed-width columns with `str.ljust()`/`rjust()`
 - **Percentages:** 3 decimal places (0.XXX format)
-- **Plots:** 300 DPI PNG, log scale X-axis (cost normalized to best model = 1), inverted Y-axis
+- **Plots:** 300 DPI PNG, log scale X-axis (absolute USD per attempted task), inverted Y-axis
 - **Legend:** Show tiers when plotting enabled
 - **Quadrants (`-q`):** Divides the scatter plot into four regions using the geometric mean of cost (X) and median score (Y) as midpoints; regions are shaded and labelled "Best value" (low cost, high perf), "Premium" (high cost, high perf), "Budget" (low cost, low perf), "Avoid" (high cost, low perf)
 - **Debug Output:** Use emojis and clear separators for readability

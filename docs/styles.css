@@ -99,6 +99,15 @@ h1 { font-size: 1.7rem; font-weight: bold; }
   color: #666;
 }
 
+.task-cost-source {
+  margin-top: 0.75rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #555;
+}
+
+.task-cost-source a { color: #005b99; }
+
 .chart { width: 100%; margin-bottom: 1rem; }
 
 .methodology {

@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "date": "2026-12-14",
+      "message": "Plot category-specific LiveBench cost per task"
+    },
+    {
+      "date": "2026-12-12",
+      "message": "added minimax m4, updated to astra 6.3, glm 5.4"
+    },
+    {
+      "date": "2026-12-03",
+      "message": "updated some values"
+    },
+    {
+      "date": "2026-11-22",
+      "message": "Remove deepseek, gemini-flash, gpt-oss, and minimax models"
+    },
+    {
       "date": "2026-11-21",
       "message": "updated SWE marathon scores"
     },
