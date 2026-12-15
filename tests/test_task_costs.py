@@ -95,3 +95,47 @@ def test_png_uses_dollar_coordinates_for_frontier_and_quadrants(
     frontier = next(line for line in ax.lines if line.get_label() == "Pareto frontier")
     assert list(frontier.get_xdata()) == [0.2, 20.0]
     assert list(ax.lines[-1].get_xdata()) == pytest.approx([2.0, 2.0])
+
+
+def test_company_plot_uses_the_same_top_models_for_scores_bootstrap_and_costs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    plt = pytest.importorskip("matplotlib.pyplot")
+    fig, ax = plt.subplots()
+    monkeypatch.setattr(plt, "subplots", lambda **kwargs: (fig, ax))
+    monkeypatch.setattr(fig, "savefig", lambda *args: None)
+
+    scores = {
+        "a1": 0.05, "a2": 0.08, "a3": 0.11, "a4": 0.12,
+        "b1": 0.15, "d1": 0.20, "d2": 0.24, "c1": 0.25,
+    }
+    raw = rank_models.RawRanking(
+        results=[(model, score, None, None, 3, 50.0) for model, score in scores.items()],
+        model_scores={},
+        task_costs={"a1": 2, "a2": 3, "a3": 5, "a4": 10000, "b1": 1, "c1": 100, "d1": 1000},
+        open_dict={},
+        company_dict={model: model[0] for model in scores},
+        title="Coding",
+        benchmark_names=[],
+        replicates=[
+            {"a1": 0.30, "a2": 0.45, "a3": 0.60, "a4": 0.01},
+            {"a2": 0.15, "a4": 0.01},
+            {"a4": 0.01},
+        ],
+    )
+    rank_models.create_company_ranking_plot(raw, str(tmp_path / "company.png"))
+
+    assert [label.get_text() for label in ax.get_yticklabels()] == [
+        "1. a  (n=3)", "2. b  (n=1)", "3. d  (n=2)", "4. c  (n=1)",
+    ]
+    circles = [line for line in ax.lines if line.get_marker() == "o"]
+    assert [line.get_xdata()[0] for line in circles] == pytest.approx([8, 15, 22, 25])
+    assert [line.get_markersize() for line in circles] == pytest.approx([11, 5, 7, 17])
+    bars = [line for line in ax.lines if line.get_marker() == "|"]
+    assert len(bars) == 1
+    assert list(bars[0].get_xdata()) == pytest.approx([19.8, 40.2])
+
+
+def test_cost_marker_sizes_fall_back_when_costs_do_not_vary() -> None:
+    assert rank_models._cost_marker_sizes([12.0, 12.0, None]) == [7, 7, 7]
+    assert rank_models._cost_marker_sizes([None, 0.0]) == [7, 7]

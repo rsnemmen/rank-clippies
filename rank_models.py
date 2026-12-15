@@ -561,6 +561,20 @@ def create_plot(
     print(f"Plot saved to: {output_filename}")
 
 
+def _cost_marker_sizes(costs: list[float | None]) -> list[float]:
+    """Scale marker diameters from 5 to 17 points over the log cost range."""
+    log_costs = [math.log10(cost) if has_log_price(cost) else None for cost in costs]
+    known_costs = [cost for cost in log_costs if cost is not None]
+    log_min = min(known_costs, default=0.0)
+    log_range = max(known_costs, default=0.0) - log_min
+    return [
+        5 + 12 * ((cost - log_min) / log_range)
+        if cost is not None and log_range > 0
+        else 7
+        for cost in log_costs
+    ]
+
+
 def create_ranking_plot(
     results: list[RankingResult],
     output_filename: str,
@@ -597,6 +611,7 @@ def create_ranking_plot(
 
     sorted_results = sorted(results, key=lambda r: r[1])
     n_models = len(sorted_results)
+    marker_sizes = _cost_marker_sizes([cost for *_, cost in sorted_results])
 
     with matplotlib.rc_context(_NATURE_RC):
         fig, ax = plt.subplots(figsize=(11, max(5, n_models * 0.42)))
@@ -604,18 +619,12 @@ def create_ranking_plot(
         max_tier = max(tier_mapping.values()) if tier_mapping else 1
         colors = [_NATURE_COLORS[i % len(_NATURE_COLORS)] for i in range(max_tier)]
 
-        costs = [cost for *_, cost in sorted_results if has_log_price(cost)]
-        min_cost = min(costs) if costs else 1
-        max_cost = max(costs) if costs else 100
-        log_min = math.log10(min_cost)
-        log_max = math.log10(max_cost)
-
         # Alternating row backgrounds for readability
         for i in range(n_models):
             if i % 2 == 0:
                 ax.axhspan(i - 0.5, i + 0.5, facecolor="#f5f5f5", alpha=1.0, zorder=0)
 
-        for i, (model, avg, lower_err, upper_err, n_bench, cost) in enumerate(
+        for i, (model, avg, lower_err, upper_err, _, _) in enumerate(
             sorted_results
         ):
             eff_lower = lower_err if lower_err is not None else 0.0
@@ -624,12 +633,6 @@ def create_ranking_plot(
             color = colors[tier - 1]
             is_open = open_models and model in open_models
             marker = "D" if is_open else "o"
-
-            if has_log_price(cost) and log_max != log_min:
-                normalized = (math.log10(cost) - log_min) / (log_max - log_min)
-                markersize = 5 + normalized * 12
-            else:
-                markersize = 7
 
             ax.errorbar(
                 avg * 100,
@@ -640,7 +643,7 @@ def create_ranking_plot(
                 ecolor=color,
                 elinewidth=0.9,
                 alpha=0.88,
-                markersize=markersize,
+                markersize=marker_sizes[i],
                 capsize=2,
                 capthick=0.9,
                 markeredgecolor="white",
@@ -765,22 +768,34 @@ def create_ranking_plot(
 
 
 def create_company_ranking_plot(raw: RawRanking, output_filename: str) -> None:
-    """Plot equal-weight company means with paired benchmark bootstrap error bars."""
+    """Plot the mean score and combined coding cost of each company's best three models."""
     import matplotlib
     import matplotlib.pyplot as plt
     from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 
     groups: dict[str, list[str]] = {}
     scores = {row[0]: row[1] for row in raw.results}
+    # Results are ordered by adjusted score. Keep these selections fixed across draws.
     for model in scores:
         company = raw.company_dict.get(model)
         if company:
-            groups.setdefault(company, []).append(model)
+            models = groups.setdefault(company, [])
+            if len(models) < 3:
+                models.append(model)
     means = {
         company: statistics.fmean(scores[m] for m in models)
         for company, models in groups.items()
     }
     companies = sorted(groups, key=lambda c: (means[c], c))
+    total_costs: list[float | None] = []
+    for company in companies:
+        models = groups[company]
+        costs = [
+            cost for model in models if has_log_price(cost := raw.task_costs.get(model))
+        ]
+        total_costs.append(sum(costs) if len(costs) == len(models) else None)
+    marker_sizes = _cost_marker_sizes(total_costs)
+
     with matplotlib.rc_context(_NATURE_RC):
         fig, ax = plt.subplots(figsize=(11, max(5, len(companies) * 0.48)))
         for row, company in enumerate(companies):
@@ -797,11 +812,13 @@ def create_company_ranking_plot(raw: RawRanking, output_filename: str) -> None:
                 cuts = statistics.quantiles(draws, n=100, method="inclusive")
                 ax.hlines(row, cuts[15], cuts[83], color=_NATURE_COLORS[0])
                 ax.plot([cuts[15], cuts[83]], [row, row], "|", color=_NATURE_COLORS[0])
-            ax.plot(point, row, "o", markersize=18, color=_NATURE_COLORS[0])
+            marker_size = marker_sizes[row]
+            ax.plot(point, row, "o", markersize=marker_size, color=_NATURE_COLORS[0])
             logo = _LOGO_DIR / f"{company}.png"
             if logo.exists():
                 pixels = plt.imread(str(logo))
-                icon = OffsetImage(pixels, zoom=11 / max(pixels.shape[:2]))
+                logo_size = marker_size * (11 / 18)
+                icon = OffsetImage(pixels, zoom=logo_size / max(pixels.shape[:2]))
                 ax.add_artist(AnnotationBbox(icon, (point, row), frameon=False, pad=0))
 
         ax.set_yticks(range(len(companies)), [
@@ -810,12 +827,19 @@ def create_company_ranking_plot(raw: RawRanking, output_filename: str) -> None:
         ])
         ax.invert_yaxis()
         ax.set_title(f"Company Ranking — {raw.title}", pad=12)
-        ax.set_xlabel("Mean adjusted gap to best, % of benchmark range (lower = better)"
-                      "\nBars show the middle 68% of benchmark bootstrap means")
+        ax.set_xlabel(
+            "Mean adjusted gap to best for up to 3 models (% of benchmark range, lower = better)"
+            "\nBars show the middle 68% of benchmark bootstrap means"
+        )
         ax.grid(axis="x", linestyle="--", alpha=0.5)
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", length=0)
-        fig.tight_layout()
+        fig.text(
+            0.5, 0.01,
+            f"Larger circles indicate higher total coding cost per task (log scale). {_COST_CREDIT}",
+            ha="center", fontsize=8, color="#666666",
+        )
+        fig.tight_layout(rect=(0, 0.045, 1, 1))
         fig.savefig(output_filename)
         plt.close(fig)
 

@@ -391,8 +391,12 @@ This approach answers the practical question: "Which models belong in the curren
 
 Running `python rank_models.py coding --plot` also writes
 `figures/Coding and agentic coding_company_ranking.png`. Each company receives
-the arithmetic mean of its tracked models’ adjusted coding scores, with equal
-weight per model. Lower is better. Row labels give the model count. The bars
-span the 16th to 84th percentiles of the company mean across benchmark bootstrap
-draws, averaging the models present in each draw and skipping draws where the
-company has no data.
+the arithmetic mean of the adjusted coding scores for its three highest-ranked
+models. Companies with fewer models use all available models. Lower is better.
+Row labels give the number of models used. The bars span the 16th to 84th
+percentiles of the bootstrap means. Each draw averages the selected models
+present in that draw and skips companies with none present.
+
+Circle diameter scales logarithmically with the sum of the selected models'
+LiveBench coding costs per task. The plot uses the default marker size when a
+company's total is incomplete or when the available totals are all equal.
