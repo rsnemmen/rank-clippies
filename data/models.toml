@@ -28,8 +28,8 @@ company = "google"
 
 # DeepSeek Flash 4.1 — DeepSeek
 [deepseek-flash]
-livebench_id = "deepseek-v4.1-flash-1017"
-cost = 0.75
+livebench_id = "deepseek-v4.1-flash-1214"
+cost = 0.63
 open = true
 company = "deepseek"
 
@@ -74,6 +74,13 @@ livebench_id = "claude-haiku-5.5"
 cost = 0.6
 open = false
 company = "anthropic"
+
+# Gemini 4 Helium — Google
+[helium]
+#livebench_id = "gemini-4-hydrogen"
+cost = 9.0
+open = false
+company = "google"
 
 # Gemini 4 Hydrogen — Google
 [hydrogen]

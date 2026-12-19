@@ -63,41 +63,42 @@ min_score = 800
 
 [arena_agent.scores]
 argon = 1229
-astra = 1291
+astra = 1396
 carbon = 1303
 deepseek-flash = 1109
 fable = 1448
 glm-flash = 1046
 glm = 1101
-hydrogen = 1271
+helium = 1285
+hydrogen = 1265
 minimax = 1211
 muse-spark = 1110
 muse-wonder = 1201
-neon = 1333
-opus = 1336
+neon = 1342
+opus = 1378
 qwen-max = 1159
 sol = 1241
 sonnet = 1296
 terra = 1230
 
-# Arena agentic codind index
-[arena_agentic_coding]
+# Arena coding index
+[arena_coding]
 categories = ["coding"]
 min_score = 783
 
-[arena_agentic_coding.scores]
+[arena_coding.scores]
 argon = 1213
-astra = 1338
+astra = 1428
 carbon = 1291
-deepseek-flash = 1128
-fable = 1489
+deepseek-flash = 1188
+fable = 1492
 glm-flash = 1061
 glm = 1123
 grok = 1136
 hydrogen = 1229
-minimax = 1256
+minimax = 1229
 muse-wonder = 1212
-neon = 1325
+neon = 1338
 opus = 1315
 qwen-max = 1156
 sol = 1288
@@ -111,10 +112,10 @@ min_score = 1072
 
 [arena_webdev.scores]
 argon = 1674
-astra = 1829
+astra = 1942
 carbon = 1768
-deepseek-flash = 1665
-fable = 1815
+deepseek-flash = 1710
+fable = 1818
 gemma = 1370
 glm = 1691
 glm-flash = 1607
@@ -137,10 +138,12 @@ min_score = 952
 
 [arena_text.scores]
 argon = 1520
-#astra = 1478
+astra = 1550
 carbon = 1528
 gemma = 1451
+fable = 1507
 glm = 1487
+helium = 1496
 hydrogen = 1490
 muse-spark = 1494
 muse-wonder = 1509
@@ -159,7 +162,7 @@ min_score = 15
 [artificial_analysis_coding.scores]
 astra = 55
 carbon = 55
-deepseek-flash = 37
+deepseek-flash = 49
 fable = 58
 glm = 40
 grok = 42
@@ -186,6 +189,7 @@ glm = 45
 grok = 47
 haiku = 43
 hydrogen = 54
+helium = 55
 luna = 37
 mimo = 46
 muse-spark = 48
@@ -468,7 +472,7 @@ min_score = 13.6
 argon = 70.2
 astra = 80.7
 carbon = 80.5
-deepseek-flash = 56.6
+deepseek-flash = 55
 fable = 81.3
 glm-flash = 42.2
 grok = 62.6
@@ -542,6 +546,7 @@ fable = 84.9
 glm-flash = 60.7
 grok = 67.9
 haiku = 74.5
+helium = 80.9
 hydrogen = 77
 minimax = 73
 muse-spark = 74.9
