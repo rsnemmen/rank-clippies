@@ -1,7 +1,7 @@
 {
   "category": "general",
   "title": "General intelligence",
-  "generated_at": "2026-12-15T05:46:18Z",
+  "generated_at": "2026-12-15T05:59:49Z",
   "n_benchmarks": 15,
   "benchmark_names": [
     "agents_last_exam",
@@ -47,7 +47,7 @@
     {
       "rank": 1,
       "rank_lo": 1,
-      "rank_hi": 1,
+      "rank_hi": 2,
       "name": "fable",
       "avg_pct": 0.029057,
       "median_pct": 0.006206,
@@ -142,6 +142,39 @@
     },
     {
       "rank": 4,
+      "rank_lo": 2,
+      "rank_hi": 6,
+      "name": "astra",
+      "avg_pct": 0.084697,
+      "median_pct": 0.067452,
+      "lower_err": 0.049165,
+      "upper_err": 0.099849,
+      "n_bench": 14,
+      "cost": 48.0,
+      "rel_cost": 1.0,
+      "cost_per_task": 2.34460169,
+      "tier": 3,
+      "is_open": false,
+      "company": "openai",
+      "raw_scores": [
+        0.403709,
+        0.0,
+        0.0,
+        0.242284,
+        0.015625,
+        0.014493,
+        0.045161,
+        0.138354,
+        0.782051,
+        0.089744,
+        0.112676,
+        0.043636,
+        0.186461,
+        0.0
+      ]
+    },
+    {
+      "rank": 5,
       "rank_lo": 4,
       "rank_hi": 6,
       "name": "opus",
@@ -171,39 +204,6 @@
         0.072727,
         0.077197,
         0.023868
-      ]
-    },
-    {
-      "rank": 5,
-      "rank_lo": 3,
-      "rank_hi": 7,
-      "name": "astra",
-      "avg_pct": 0.116204,
-      "median_pct": 0.10121,
-      "lower_err": 0.073343,
-      "upper_err": 0.078331,
-      "n_bench": 14,
-      "cost": 48.0,
-      "rel_cost": 1.0,
-      "cost_per_task": 2.34460169,
-      "tier": 4,
-      "is_open": false,
-      "company": "openai",
-      "raw_scores": [
-        0.403709,
-        0.0,
-        0.0,
-        0.242284,
-        0.015625,
-        0.181159,
-        0.045161,
-        0.138354,
-        0.782051,
-        0.089744,
-        0.112676,
-        0.043636,
-        0.186461,
-        0.0
       ]
     },
     {

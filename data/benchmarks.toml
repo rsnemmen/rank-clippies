@@ -203,7 +203,7 @@ categories = ["general" ]
 min_score = -71
 
 [artificial_analysis_omniscience.scores]
-astra = 42
+astra = 65
 carbon = 54
 deepseek-flash = 1
 fable = 67
@@ -277,6 +277,25 @@ muse-spark = 41.6
 neon = 65.4
 opus = 57.8
 sonnet = 55.5
+
+# https://plotly.com/blog/introducing-dataanalyticsbench/
+[DataAnalyticsBench]
+categories = ["stem"]
+min_score = 16 # out of 43
+
+[DataAnalyticsBench.scores]
+astra = 39
+carbon = 42
+fable = 43
+hydrogen = 43
+kimi = 42
+minimax = 41
+neon = 43
+opus = 41
+qwen-max = 35
+sol = 40
+sonnet = 38
+terra = 40
 
 # https://deepswe.datacurve.ai
 # v1.1
