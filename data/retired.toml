@@ -2,11 +2,11 @@
 # and does not contribute to aggregate rankings or website exports.
 
 # https://artificialanalysis.ai/evaluations/critpt
-[CritPt]
+[CritPt_v1]
 categories = ["stem"]
 min_score = 0
 
-[CritPt.scores]
+[CritPt_v1.scores]
 deepseek4 = 12.9
 fable51 = 31.1
 gemini-flash38 = 18

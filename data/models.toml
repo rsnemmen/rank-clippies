@@ -26,7 +26,7 @@ cost = 12.0
 open = false
 company = "google"
 
-# DeepSeek Flash 4.1 — DeepSeek
+# DeepSeek V4.1 Flash 1214 — DeepSeek
 [deepseek-flash]
 livebench_id = "deepseek-v4.1-flash-1214"
 cost = 0.63

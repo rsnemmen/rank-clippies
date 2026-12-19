@@ -10,7 +10,6 @@ min_score = 5.7
 argon = 40.2
 astra = 47.5
 carbon = 45.9
-deepseek-flash = 36.1
 fable = 46.9
 hydrogen = 43.4
 kimi = 44.2
@@ -22,6 +21,7 @@ sol = 41.8
 terra = 41.8
 
 # https://arcprize.org/results/
+# DeepSeek 1214 uses max reasoning on the semi-private set.
 [ARC_AGI_2]
 categories = ["general", "agentic"]
 min_score = 0
@@ -30,7 +30,7 @@ min_score = 0
 argon = 91.3
 astra = 95.8
 carbon = 94.2
-deepseek-flash = 78.1
+deepseek-flash = 80.8
 fable = 93.8
 haiku = 61.3
 hydrogen = 92.5
@@ -40,6 +40,7 @@ sol = 85.8
 sonnet = 83.9
 
 # https://arcprize.org/results/
+# DeepSeek 1214 uses the provider adapter at max reasoning.
 [ARC_AGI_3]
 categories = ["general", "agentic"]
 min_score = 0
@@ -48,7 +49,7 @@ min_score = 0
 argon = 97.3
 astra = 100
 carbon = 99.1
-deepseek-flash = 5.8
+deepseek-flash = 16.1
 fable = 97.7
 haiku = 2.8
 luna = 0.6
@@ -57,6 +58,7 @@ sol = 98.2
 sonnet = 72.4
 
 # Agent Arena index
+# https://arena.ai/leaderboard/agent
 [arena_agent]
 categories = ["agentic", "general"]
 min_score = 800
@@ -65,7 +67,7 @@ min_score = 800
 argon = 1229
 astra = 1396
 carbon = 1303
-deepseek-flash = 1109
+deepseek-flash = 1156
 fable = 1448
 glm-flash = 1046
 glm = 1101
@@ -82,6 +84,7 @@ sonnet = 1296
 terra = 1230
 
 # Arena coding index
+# https://arena.ai/leaderboard/agent/code
 [arena_coding]
 categories = ["coding"]
 min_score = 783
@@ -95,6 +98,7 @@ fable = 1492
 glm-flash = 1061
 glm = 1123
 grok = 1136
+helium = 1245
 hydrogen = 1229
 minimax = 1229
 muse-wonder = 1212
@@ -106,6 +110,7 @@ sonnet = 1329
 terra = 1276
 
 # Code Arena | Webdev
+# https://arena.ai/leaderboard/code/webdev
 [arena_webdev]
 categories = ["coding"]
 min_score = 1072
@@ -120,6 +125,7 @@ gemma = 1370
 glm = 1691
 glm-flash = 1607
 grok = 1632
+helium = 1755
 hydrogen = 1704
 mimo = 1628
 minimax = 1732
@@ -155,6 +161,7 @@ terra = 1474
 
 # https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex
 # Coding Agent Index v2.1; Gemini 4 Argon uses Antigravity CLI (checked 2026-10-02)
+# Helium uses Antigravity CLI: https://artificialanalysis.ai/agents/coding-agents/antigravity-cli
 [artificial_analysis_coding]
 categories = ["coding"]
 min_score = 15
@@ -166,6 +173,7 @@ deepseek-flash = 49
 fable = 58
 glm = 40
 grok = 42
+helium = 50 # Antigravity CLI, xhigh
 hydrogen = 52
 muse-wonder = 54
 neon = 59
@@ -173,8 +181,8 @@ opus = 58
 sol = 50
 sonnet = 56
 
-# includes STEM benchmarks: SciCode, Humanity's Last Exam, GPQA Diamond, CritPt
-# (among many others), v4.2
+# https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5-1
+# DeepSeek 1214 and Helium use v5.1. Other models retain earlier scores.
 [artificial_analysis_intelligence]
 categories = ["general" , "stem"]
 min_score = 1
@@ -183,7 +191,7 @@ min_score = 1
 argon = 53
 astra = 64
 carbon = 59
-deepseek-flash = 41
+deepseek-flash = 38
 fable = 65
 glm = 45
 grok = 47
@@ -201,7 +209,8 @@ sol = 57
 sonnet = 56
 terra = 48
 
-# v1.1
+# https://artificialanalysis.ai/evaluations/omniscience
+# v1.1 overall score
 [artificial_analysis_omniscience]
 categories = ["general" ]
 min_score = -71
@@ -209,10 +218,11 @@ min_score = -71
 [artificial_analysis_omniscience.scores]
 astra = 65
 carbon = 54
-deepseek-flash = 1
+deepseek-flash = -1
 fable = 67
 glm = 6
 grok = 31
+helium = 48
 hydrogen = 46
 mimo = -4
 muse-spark = 26
@@ -232,7 +242,6 @@ min_score = 42.59
 [BioMysteryBench.scores]
 argon = 76.3
 astra = 79.26
-deepseek-flash = 67.78
 fable = 83.7
 grok = 69.3
 haiku = 70.4
@@ -242,7 +251,8 @@ opus = 79.3
 sol = 77.8
 sonnet = 81.1
 
-# https://artificialanalysis.ai/evaluations/critpt
+# https://artificialanalysis.ai/evaluations/critpt-v2
+# CritPt v2 hard subset
 [CritPt]
 categories = ["stem"]
 min_score = 4
@@ -250,9 +260,10 @@ min_score = 4
 [CritPt.scores]
 astra = 72
 carbon = 69
-deepseek-flash = 24
+deepseek-flash = 42
 fable = 77
 grok = 32
+helium = 63
 hydrogen = 66
 luna = 41.5
 muse-spark = 46
@@ -271,11 +282,11 @@ min_score = 16
 [CursorBench.scores]
 astra = 65.2
 carbon = 60.4
-deepseek-flash = 47.7
 fable = 61.3
 glm = 42.6
 glm-flash = 36.8
 grok = 46.3
+helium = 57.4
 hydrogen = 61.4
 muse-spark = 41.6
 neon = 65.4
@@ -283,6 +294,8 @@ opus = 57.8
 sonnet = 55.5
 
 # https://plotly.com/blog/introducing-dataanalyticsbench/
+# https://plotly.com/blog/deepseek-v4-1-flash-1214-plotly-data-analytics-bench/
+# https://plotly.com/blog/gemini-helium-plotly-data-analytics-bench/
 [DataAnalyticsBench]
 categories = ["stem"]
 min_score = 16 # out of 43
@@ -290,7 +303,9 @@ min_score = 16 # out of 43
 [DataAnalyticsBench.scores]
 astra = 39
 carbon = 42
+deepseek-flash = 39
 fable = 43
+helium = 43
 hydrogen = 43
 kimi = 42
 minimax = 41
@@ -310,7 +325,6 @@ min_score = 5
 [DeepSWE.scores]
 argon = 77.9
 astra = 74.1
-deepseek-flash = 53
 fable = 74.3
 glm-flash = 63
 grok = 71
@@ -329,11 +343,11 @@ min_score = 1.3
 argon = 26.3
 astra = 44.1
 carbon = 42.6
-deepseek-flash = 20.2
 fable = 50.2
 glm = 17.8
 glm-flash = 14.9
 haiku = 27.7
+helium = 37.0
 hydrogen = 38.9
 luna = 21.9
 muse-wonder = 24.3
@@ -354,7 +368,6 @@ min_score = 0
 argon = 8.3
 astra = 26.8
 carbon = 19
-deepseek-flash = 3.6
 fable = 33.3
 glm = 4.2
 haiku = 4.2
@@ -364,6 +377,8 @@ sol = 21.4
 terra = 14.3
 
 # https://artificialanalysis.ai/evaluations/gdp-pdf
+# DeepSeek 1214 uses the December 16 result from GDP.pdf v1.0.
+# https://modelbrief.app/deepseek-v4-1-flash-1214/
 [GDPpdf]
 categories = ["general"]
 min_score = 2
@@ -372,7 +387,7 @@ min_score = 2
 argon = 22
 astra = 31.6
 carbon = 28
-deepseek-flash = 19.8
+deepseek-flash = 22.8
 fable = 24
 glm = 21.6
 grok = 22.8
@@ -398,7 +413,6 @@ min_score = -426
 argon = 1611
 astra = 1542
 carbon = 1733
-deepseek-flash = 1600
 fable = 1831
 gemma = 614
 glm = 1656
@@ -413,6 +427,7 @@ sol = 1575
 sonnet = 1840
 
 # 256k to 1M, BFS F1
+# Google reports Helium's result at https://deepmind.google/models/model-cards/gemini-helium/
 ["GraphWalks"]
 categories = ["general"]
 min_score = 65
@@ -421,6 +436,7 @@ min_score = 65
 argon = 84.2
 astra = 71.8
 carbon = 96.2
+helium = 86.8
 neon = 95.2
 opus = 66.8
 sol = 80.1
@@ -441,6 +457,7 @@ sonnet = 63
 terra = 62.7
 
 # HLE Diamond
+# https://artificialanalysis.ai/evaluations/hle-diamond
 [HLE]
 categories = ["general", "stem"]
 min_score = 9
@@ -449,10 +466,11 @@ min_score = 9
 argon = 57
 astra = 72
 carbon = 69.1
-deepseek-flash = 25.3
+deepseek-flash = 33.1
 fable = 80
 grok = 23.2
 haiku = 29.6
+helium = 64.7
 hydrogen = 58.8
 kimi = 39.4
 muse-spark = 30.3
@@ -464,6 +482,9 @@ sonnet = 53.3
 terra = 47.3
 
 # LiveBench — coding + agentic subscore
+# DeepSeek 1214 and Helium use the December 16 release for all four tables below.
+# https://livebench.ai/data/20261216/table.csv
+# Coding weights: 1.5 for Coding, 2 for Long Agentic.
 [LiveBench_coding]
 categories = ["coding"]
 min_score = 13.6
@@ -477,6 +498,7 @@ fable = 81.3
 glm-flash = 42.2
 grok = 62.6
 haiku = 60.6
+helium = 72.8
 hydrogen = 69
 kimi = 51.2
 minimax = 63.1
@@ -498,9 +520,10 @@ min_score = 8.5
 argon = 58.5
 astra = 75.6
 carbon = 72.7
-deepseek-flash = 73.7
+deepseek-flash = 45.8
 fable = 82.9
 glm = 65.1
+helium = 72.0
 hydrogen = 61.8
 kimi = 38.7
 muse-spark = 71
@@ -518,10 +541,11 @@ min_score = 53.2
 argon = 89
 astra = 86.6
 carbon = 89.9
-deepseek-flash = 82.4
+deepseek-flash = 84.3
 fable = 88.3
 grok = 83
 haiku = 70
+helium = 87.8
 hydrogen = 86.2
 kimi = 84.1
 muse-spark = 83.9
@@ -533,6 +557,7 @@ sonnet = 79.7
 terra = 83.4
 
 # LiveBench — overall score
+# December 16 weights: https://livebench.ai/data/20261216/categories.json
 [LiveBench_general]
 categories = ["general"]
 min_score = 32.4
@@ -541,7 +566,7 @@ min_score = 32.4
 argon = 77.7
 astra = 85
 carbon = 83.5
-deepseek-flash = 76.8
+deepseek-flash = 70.2
 fable = 84.9
 glm-flash = 60.7
 grok = 67.9
@@ -585,7 +610,6 @@ min_score = 25
 argon = 49.4
 astra = 80.8
 carbon = 55.8
-deepseek-flash = 29.2
 fable = 73.3
 haiku = 42.1
 hydrogen = 49.4
@@ -597,7 +621,9 @@ opus = 72.5
 sol = 69.2
 sonnet = 62.5
 
-# v4.1
+# https://www.tbench.ai/?version=4.1
+# Helium uses Google's Antigravity CLI, averaged over five trials per task and adjusted for cheating.
+# https://deepmind.google/models/evals-methodology/gemini-helium/
 [terminal_bench4]
 categories = ["coding", "agentic"]
 min_score = 0
@@ -606,11 +632,12 @@ min_score = 0
 argon = 57.4
 astra = 67.3
 carbon = 65.2
-deepseek-flash = 38.5
+deepseek-flash = 57.0
 fable = 65.8
 glm = 41.8
 glm-flash = 37
 grok = 37.6
+helium = 60.0
 hydrogen = 57
 kimi = 59.7
 mimo = 34.9
@@ -620,7 +647,10 @@ sol = 61.5
 sonnet = 63.9
 terra = 53.3
 
-# v0.1
+# Terminal-Bench Science 0.1
+# DeepSeek reports a Claude Code run: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
+# Google reports the mean reward over three Antigravity CLI trials per task.
+# https://deepmind.google/models/evals-methodology/gemini-helium/
 [terminal_bench_science]
 categories = ["agentic", "stem", "coding"]
 min_score = 0
@@ -629,9 +659,10 @@ min_score = 0
 argon = 57.6
 astra = 78.9
 carbon = 64.8
-deepseek-flash = 15.7
+deepseek-flash = 46.5
 fable = 74.6
 glm = 8.1
+helium = 61.0
 hydrogen = 51.4
 kimi = 38.1
 neon = 70.5
@@ -640,6 +671,7 @@ sol = 68
 terra = 58.3
 
 # https://www.vals.ai/benchmarks/vals_index
+# DeepSeek 1214 and Helium use v2.3. Other models retain earlier scores.
 [Vals_Index]
 categories = ["general", "agentic"]
 min_score = 8.855
@@ -648,10 +680,11 @@ min_score = 8.855
 argon = 69.2
 astra = 71.7
 carbon = 70.4
-deepseek-flash = 51.320
+deepseek-flash = 61.456
 fable = 71.31
 glm = 53.514
 grok = 54.947
+helium = 63.552
 hydrogen = 68.49
 luna = 51.216
 mimo = 55.199
