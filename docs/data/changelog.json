@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "date": "2026-12-18",
+      "message": "Refresh DeepSeek Flash 1214 and Gemini Helium benchmarks"
+    },
+    {
+      "date": "2026-12-18",
+      "message": "updated some scores to deepseek flash 1214; added gemini helium"
+    },
+    {
+      "date": "2026-12-18",
+      "message": "added dataanalyticsbench"
+    },
+    {
       "date": "2026-12-14",
       "message": "Plot category-specific LiveBench cost per task"
     },

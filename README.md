@@ -107,7 +107,7 @@ make test
 make validate
 ```
 
-- `make refresh-task-costs` downloads the pinned LiveBench CSV and updates the offline task costs.
+- `make refresh-task-costs` downloads the pinned LiveBench CSVs and updates the offline task costs.
 - `make refresh-plots` regenerates all plot PNGs for the four categories.
 - `make refresh-ranking-data` rewrites website JSON under `docs/data/`.
 - `make test` runs `pytest tests/ -v`.
@@ -196,33 +196,39 @@ Keys name the model line, not a version. The comment above each entry records th
 |-------|-------------|
 | `cost` | USD per 1M tokens (input + output combined). Missing pricing shows `N/A` in Rel. Cost column. |
 | `livebench_id` | Exact model version in LiveBench's cost CSV. Update it with the version comment and scores, or omit it when there is no matching run. |
+| `livebench_cost_release` | Optional LiveBench release date as a string (`"YYYYMMDD"`). Defaults to `"20261106"`. |
 | `open` | `true` = open-weight model (drawn as a **diamond** in scatter plots). `false` = proprietary (drawn as a **circle**). |
 
 Models absent from `models.toml` show `N/A` in the Rel. Cost column.
 
 ### Cost per attempted task
 
-The plots use [LiveBench 2.0 cost data](https://livebench.ai/data/20261106/cost.csv)
-from the November 6, 2026 release, adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The plots use LiveBench 2.0 cost data from [December 16, 2026](https://livebench.ai/data/20261216/cost.csv)
+for Gemini Helium and [November 6, 2026](https://livebench.ai/data/20261106/cost.csv)
+for all other models, adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 We sum the dollar spend across the selected suites and divide by the sum of their
 task counts (`nq_*`). Each attempt counts once, including unsuccessful attempts.
 The leaderboard's separate cost per successful task also adjusts for the score.
 
-| Category | LiveBench suites | Attempts |
-|---|---|---:|
-| General | All seven | 466 |
-| Coding | Coding and Long Agentic | 42 |
-| Agentic | Long Agentic | 18 |
-| STEM | Reasoning, Data Analysis and Research | 374 |
+| Category | LiveBench suites | Helium attempts | Other models' attempts |
+|---|---|---:|---:|
+| General | All seven | 464 | 466 |
+| Coding | Coding and Long Agentic | 40 | 42 |
+| Agentic | Long Agentic | 18 | 18 |
+| STEM | Reasoning, Data Analysis and Research | 374 | 374 |
+
+Helium first appears in the [December release](https://livebench.ai/data/20261216/notes.json),
+which changed the Coding suite. General and Coding costs therefore cover slightly different
+workloads for Helium and the other models.
 
 These are workload-specific estimates. [LiveBench](https://livebench.ai/#/methodology)
 prices model calls at provider list rates, including cached input, and excludes
 harness helper calls. The [release notes](https://livebench.ai/data/20261106/notes.json)
-describe the reasoning settings, including xhigh for Fable 5.2. We use the 1017
-run for DeepSeek Flash 4.1 because the saved scores predate the 1214 run.
+describe the reasoning settings, including xhigh for Fable 5.2.
 
-`make refresh-task-costs` matches the exact IDs in `data/models.toml` and writes
-`data/task_costs.toml`. To use a saved copy of the same release, run
+`make refresh-task-costs` matches each exact ID in `data/models.toml` to its pinned release
+and writes `data/task_costs.toml`. For an offline refresh, save the November CSV as
+`cost.csv` and the December CSV as `20261216.csv` in the same directory, then run
 `python scripts/refresh_task_costs.py --csv path/to/cost.csv`. Review the changes
 and run `make refresh-plots` and `make refresh-ranking-data`. Plotting, ranking and
 export work offline.

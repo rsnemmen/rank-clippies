@@ -65,8 +65,8 @@ function updateDataTimestamp(data) {
 
 function renderBenchmarkSources(data) {
   document.getElementById("task-scope").textContent = {
-    general: "466 tasks across all seven suites",
-    coding: "42 Coding and Long Agentic tasks",
+    general: "466 tasks across all seven suites (464 for Helium)",
+    coding: "42 Coding and Long Agentic tasks (40 for Helium)",
     agentic: "18 Long Agentic tasks",
     stem: "374 Reasoning, Data Analysis and Research tasks",
   }[data.category];

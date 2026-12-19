@@ -1,5 +1,6 @@
 # Model metadata: cost = USD per 1M tokens (input + output combined), open = true if open-weight
 # livebench_id pins the exact cost.csv row for plots. Update it when the model version changes.
+# livebench_cost_release overrides the default 20261106 cost snapshot for a model.
 # company = logo slug used for docs/assets/logos/<company>.png; omit for unknown vendors
 # Keys name the model line, not a version. The comment above each entry records the version
 # its benchmark scores refer to; update it when the scores move to a newer version.
@@ -75,9 +76,10 @@ cost = 0.6
 open = false
 company = "anthropic"
 
-# Gemini 4 Helium — Google
+# Gemini Helium — Google
 [helium]
-#livebench_id = "gemini-4-hydrogen"
+livebench_id = "gemini-helium"
+livebench_cost_release = "20261216"
 cost = 9.0
 open = false
 company = "google"

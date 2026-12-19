@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import rank_models
-from scripts.refresh_task_costs import category_costs, render_costs
+from scripts.refresh_task_costs import build_snapshot, category_costs, render_costs
 
 HEADER = (
     "model,design,research,browser,coding,long_agentic,data_analysis,reasoning,"
@@ -25,6 +25,30 @@ def test_refresh_pools_task_counts_and_uses_exact_model_version() -> None:
         "agentic": 90 / 18,
         "stem": 41 / 374,
     })
+
+
+def test_refresh_uses_each_models_pinned_release_and_task_counts(tmp_path: Path) -> None:
+    default = tmp_path / "cost.csv"
+    default.write_text(HEADER + ROW, encoding="utf-8")
+    december = ROW.replace(",24,18,", ",22,18,")
+    helium = december.replace("example-1.0", "gemini-helium")
+    (tmp_path / "20261216.csv").write_text(HEADER + december + helium, encoding="utf-8")
+
+    pins = [("example-1.0", "20261106"), ("gemini-helium", "20261216")]
+    snapshot = tomllib.loads(build_snapshot(pins, default))
+    assert snapshot["example-1.0"]["coding"] == pytest.approx(114 / 42)
+    assert snapshot["gemini-helium"] == pytest.approx({
+        "general": 167 / 464,
+        "coding": 114 / 40,
+        "agentic": 90 / 18,
+        "stem": 41 / 374,
+    })
+
+
+def test_refresh_rejects_the_same_id_pinned_to_two_releases(tmp_path: Path) -> None:
+    pins = [("example-1.0", "20261106"), ("example-1.0", "20261216")]
+    with pytest.raises(ValueError, match="distinct livebench_id"):
+        build_snapshot(pins, tmp_path / "cost.csv")
 
 
 @pytest.mark.parametrize("field", ["long_agentic", "nq_long_agentic"])
