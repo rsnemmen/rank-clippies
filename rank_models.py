@@ -428,8 +428,8 @@ def create_plot(
                 markeredgecolor="white",
                 markeredgewidth=0.8,
             ),
-            Line2D([], [], linestyle="none", label="† few benchmarks (n=2)"),
-            Line2D([], [], linestyle="none", label="‡ very few benchmarks (n=1)"),
+            Line2D([], [], linestyle="none", label="† 2 benchmarks"),
+            Line2D([], [], linestyle="none", label="‡ 1 benchmark"),
         ]
         if frontier:
             (frontier_line,) = ax.plot(
@@ -447,7 +447,17 @@ def create_plot(
             legend_elements.insert(0, frontier_line)
 
         # A legend inside the axes can hide models at the low-cost end of the frontier.
-        ax.legend(handles=legend_elements, loc="upper left", bbox_to_anchor=(1.01, 1))
+        ax.legend(
+            handles=legend_elements,
+            loc="upper left",
+            bbox_to_anchor=(1.01, 1),
+            fontsize=8,
+            markerscale=0.7,
+            borderpad=0.3,
+            labelspacing=0.35,
+            handlelength=1.5,
+            handletextpad=0.5,
+        )
 
         ax.set_xscale("log", base=10)
         prices = plot_df["Cost per task"]
